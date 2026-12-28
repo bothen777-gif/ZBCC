@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-// 第一年免费，之后凭注册码使用，离线验证。这里只有公钥，只能验证注册码；签发要用作者自己保管的私钥。
+// 前三个月免费，之后凭注册码使用，离线验证。这里只有公钥，只能验证注册码；签发要用作者自己保管的私钥。
 // 注册码格式与“施工横道图”相同，作者用同一个生成器签发；两个软件算出的机器码不同，注册码不能混用。
 // 终身码只有签名（64 字节）；按年的码前面多 3 个字节：版本 2 + 到期日（1970 年起第几天，当天还能用）。
 const licensePublicKey = "kxpIotbjukKrzfKUlpSf96nPMTnnZf3ifyEp3fV8JH0"
@@ -45,8 +45,8 @@ func dayOf(t time.Time) int {
 	return int(time.Date(y, m, d, 0, 0, 0, 0, time.UTC).Unix() / 86400)
 }
 func isoOf(day int) string { return time.Unix(int64(day)*86400, 0).UTC().Format("2006-01-02") }
-func addYear(day int) int {
-	return dayOf(time.Unix(int64(day)*86400, 0).UTC().AddDate(1, 0, 0))
+func freeEnd(day int) int {
+	return dayOf(time.Unix(int64(day)*86400, 0).UTC().AddDate(0, 3, 0))
 }
 
 var notCode = regexp.MustCompile(`[^A-Za-z0-9_-]`)
@@ -114,7 +114,7 @@ func (l *License) clock() (today, free int) {
 		os.MkdirAll(filepath.Dir(f), 0o755)
 		writeFile(f, t)
 	}
-	return dayOf(time.Unix(seen, 0)), addYear(dayOf(time.Unix(first, 0))) - 1
+	return dayOf(time.Unix(seen, 0)), freeEnd(dayOf(time.Unix(first, 0))) - 1
 }
 
 func (l *License) saved() int {
