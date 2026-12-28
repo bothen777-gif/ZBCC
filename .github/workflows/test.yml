@@ -26,7 +26,17 @@ jobs:
           if ('${{ matrix.kind }}' -eq 'win7') { Start-Process $e '--remote-debugging-port=9333' } else { Start-Process $e }
           node test/smoke.js 9333 shots; $c = $LASTEXITCODE
           Get-Content "$env:LOCALAPPDATA\ZhaobiaoCaiji\error.log" -ErrorAction SilentlyContinue
-          if ($c) { exit $c }
+          if ($c) {
+            Get-Process | Where-Object { $_.Name -match 'Zhaobiao|webview' } | Format-Table Name, Id, MainWindowTitle, StartTime
+            Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Select-Object -First 1 -ExpandProperty CommandLine
+            Get-ChildItem 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients' | ForEach-Object { Write-Host $_.PSChildName $_.GetValue('name') $_.GetValue('pv') }
+            Get-ChildItem "$env:LOCALAPPDATA\ZhaobiaoCaiji" | Format-Table Name, Length
+            try { (Invoke-WebRequest http://127.0.0.1:9333/json -TimeoutSec 5).Content } catch { Write-Host "9333: $_" }
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $m = New-Object Drawing.Bitmap $b.Width, $b.Height
+            [Drawing.Graphics]::FromImage($m).CopyFromScreen(0, 0, 0, 0, $m.Size); $m.Save("$pwd\shots\desktop.png")
+            exit $c
+          }
           Start-Sleep 5
           Get-Process ZhaobiaoCaiji, backend -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "仍在运行 $($_.Name)"; Stop-Process $_ -Force }
           Start-Sleep 2
