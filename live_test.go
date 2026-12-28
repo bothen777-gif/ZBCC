@@ -55,7 +55,7 @@ func TestLive(t *testing.T) {
 				} else if err != nil {
 					r = "打不开"
 				} else if len(cols) > 0 {
-					r = "有栏目，近两月无公告"
+					r = "有栏目，近两月无招标"
 				}
 				if r == "没有栏目" {
 					if h, e := c.fetchPage(s.URL); e == nil {

@@ -96,8 +96,8 @@ func (c *Crawler) fetchPage(u string) (*page, error) {
 }
 
 var strongCol = regexp.MustCompile(`招标|招投标|投标|采购|公共资源|交易公告|交易信息|比选|询价`)
-var weakCol = regexp.MustCompile(`^(?:最新|政务|政府|部门|本局)?(?:通知|公示|通告|公告)(?:公告|公示|通告|通知|栏)?$`)
-var midCol = regexp.MustCompile(`^(?:政务|政府|区务|县务|市务)?(?:信息)?公开$|主动公开|重点领域|财政信息|公示公告|政务信息`)
+var weakCol = regexp.MustCompile(`^(?:最新|政务|政府|部门|本局|本级)?(?:通知|公示|通告|公告)[、·/]?(?:公告|公示|通告|通知|栏|信息)?$`)
+var midCol = regexp.MustCompile(`^(?:政务|政府|区务|县务|市务)?(?:信息)?公开$|主动公开|重点领域|财政信息|政务信息`)
 var notCol = regexp.MustCompile(`法规|政策|卖场|指南|办事|登录|系统|中介|解读|目录|投诉|专家|下载|培训|商城|规划`)
 var newsWord = regexp.MustCompile(`会议|召开|培训|通报|讲话|解读|办法|条例|规定|制度|指南|工作方案|动态|领导小组|公务员|选调|招聘|人大代表|部署|调研|推进会|一图读懂|的意见|专家库|警示|处罚`)
 
@@ -121,10 +121,10 @@ func (p *page) links() (strong, weak, mid []string) {
 							seen[k] = true
 							if s {
 								strong = append(strong, k)
-							} else if m {
-								mid = append(mid, k)
-							} else {
+							} else if w {
 								weak = append(weak, k)
+							} else {
+								mid = append(mid, k)
 							}
 						}
 					}
@@ -235,7 +235,9 @@ func (c *Crawler) discover(s Site, pause func() bool) ([]string, error) {
 			if err != nil {
 				continue
 			}
-			if len(p.recs(s)) >= 2 {
+			all := s
+			all.All = true // 通知公告栏里今天没有招标，不等于以后没有：只要是带日期的列表就记住
+			if len(p.recs(s)) >= 2 || len(listDoc(p.doc, p.url, all)) >= 6 {
 				out = append(out, q[i])
 				continue
 			}
