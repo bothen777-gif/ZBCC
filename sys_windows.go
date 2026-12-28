@@ -168,3 +168,23 @@ func runWindow(u, dir string) {
 		time.Sleep(5 * time.Second)
 	}
 }
+
+// machineID 用 Windows 安装时生成的编号；重装系统会变，换用户、升级软件不变。
+func machineID() string {
+	if k, err := registry.OpenKey(registry.LOCAL_MACHINE, `SOFTWARE\Microsoft\Cryptography`, registry.QUERY_VALUE|registry.WOW64_64KEY); err == nil {
+		defer k.Close()
+		if v, _, err := k.GetStringValue("MachineGuid"); err == nil && v != "" {
+			return strings.ToLower(v)
+		}
+	}
+	h, _ := os.Hostname()
+	return h + "|" + os.Getenv("PROCESSOR_IDENTIFIER")
+}
+
+func trialFiles(dir string) []string {
+	f := []string{filepath.Join(dir, "state.dat")}
+	if d, err := os.UserConfigDir(); err == nil {
+		f = append(f, filepath.Join(d, "ZhaobiaoCaiji", "state.dat"))
+	}
+	return f
+}

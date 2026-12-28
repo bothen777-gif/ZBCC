@@ -61,6 +61,7 @@ fieldset{border:0;padding:0;margin:14px 0 0}legend{font-weight:600;padding:0;mar
 .cp{background:#e9eef3;padding:5px 12px;font-weight:600;font-size:13px;border-radius:4px;margin-top:8px}
 .cr{display:grid;grid-template-columns:20px minmax(0,1fr) 52px 150px 190px;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid #edf1f4;cursor:pointer}.cr.no{cursor:default;color:var(--mut)}.cr small{display:block;font-size:12px;color:var(--mut)}
 .st{font-size:13px}.st.ok{color:var(--ok)}.st.net{color:var(--warn)}.st.no{color:var(--mut)}
+.lic{display:grid;grid-template-columns:220px minmax(0,1fr);gap:22px;margin-top:6px}.lic figure{margin:0;text-align:center}.lic figure img{border:1px solid var(--line);border-radius:8px;display:block;margin:0 auto 6px}.lic label{display:block;font-weight:600;margin:0 0 6px}.lic input{flex:1;min-width:0;font-family:Consolas,monospace;letter-spacing:.5px}.lic textarea{width:100%;font:13px/1.5 Consolas,monospace;border:1px solid #b9c5d0;border-radius:6px;padding:8px 10px;resize:vertical}.lic div+label{margin-top:14px}
 .siter{display:grid;grid-template-columns:130px minmax(0,1fr) 116px auto auto;gap:8px;margin-bottom:8px}
 .pv{background:var(--bg);border-radius:6px;padding:10px 14px;margin:0 0 10px;font-size:13px;overflow-wrap:anywhere}.pv.er{background:var(--redbg);color:var(--red)}
 #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;z-index:9;max-width:80vw}#toast.er{background:var(--red)}
@@ -68,7 +69,7 @@ fieldset{border:0;padding:0;margin:14px 0 0}legend{font-weight:600;padding:0;mar
 @media(max-width:1180px){main.det{grid-template-columns:minmax(0,1fr) minmax(400px,46%)}main.det aside{display:none}}
 </style></head><body>
 <header><svg width="32" height="32" viewBox="0 0 512 512" aria-hidden="true" style="flex:none"><rect width="512" height="512" rx="112" fill="#12604a"/><g transform="rotate(-45 246 220)"><rect x="224" y="226" width="44" height="244" rx="22" fill="#f2c14e"/><rect x="146" y="130" width="200" height="124" fill="#fff"/><rect x="112" y="112" width="52" height="160" rx="20" fill="#f2c14e"/><rect x="328" y="112" width="52" height="160" rx="20" fill="#f2c14e"/></g><rect x="92" y="392" width="196" height="48" rx="24" fill="#fff"/></svg><h1>招标信息采集器</h1><input type="search" id="q" placeholder="搜标题或平台，多个词用空格隔开" aria-label="搜索"><div class="sp"></div>
-<button class="btn" id="bSites">官网目录</button><button class="btn" id="bExp">导出 Excel</button><button class="btn pri" id="bNew">开始采集</button></header>
+<button class="btn" id="bSites">官网目录</button><button class="btn" id="bExp">导出 Excel</button><button class="btn pri" id="bNew">开始采集</button><button class="btn" id="bReg">注册</button></header>
 <div id="job" hidden role="status"><span class="dot"></span><div class="t"><div class="a" id="jA"></div><div class="b" id="jB"></div></div>
 <label class="b">速度 <select id="jD"><option value="4">标准</option><option value="8">慢</option><option value="15">很慢</option></select></label>
 <button class="btn sm" id="jW" hidden></button><button class="btn sm pri" id="jC">输入验证码</button><button class="btn sm" id="jP">暂停</button><button class="btn sm pri" id="jR">继续</button><button class="btn sm" id="jX">结束</button></div>
@@ -98,10 +99,13 @@ fieldset{border:0;padding:0;margin:14px 0 0}legend{font-weight:600;padding:0;mar
 
 <dialog id="dCap" style="width:400px"><h2>官网要求输入验证码</h2><form id="capF"><div class="db"><p class="note">照图片输入，提交后自动接着采。</p><img id="capimg" alt="验证码图片"><input type="text" id="capI" aria-label="验证码" autocomplete="off" style="width:150px"> <button type="button" class="link" id="capR">看不清，换一张</button></div><div class="df"><button type="button" class="btn" data-close>稍后</button><button class="btn pri">提交</button></div></form></dialog>
 <dialog id="dAsk" style="width:440px"><h2 id="aT"></h2><div class="db"><p id="aB" style="white-space:pre-line"></p></div><div class="df"><button class="btn" data-close>取消</button><button class="btn pri" id="aY"></button></div></dialog>
+<dialog id="dLic" style="width:min(680px,94vw)"><h2 id="lH">注册</h2><form id="lF" style="display:contents"><div class="db"><p id="lP"></p><div class="lic"><figure><img src="data:image/png;base64,__WECHAT__" alt="作者的微信二维码" width="208" height="206"><figcaption>加作者好友索取注册码</figcaption></figure>
+<div><label for="lM">机器码（发给作者）</label><div style="display:flex;gap:8px"><input type="text" id="lM" readonly><button type="button" class="btn" id="lC">复制</button></div><label for="lI">注册码</label><textarea id="lI" rows="4" spellcheck="false" placeholder="把作者发来的注册码粘贴到这里"></textarea></div></div></div>
+<div class="df"><span class="er" id="lE" role="alert"></span><button type="button" class="btn" data-close>关闭</button><button class="btn pri">注册</button></div></form></dialog>
 <div id="toast" hidden role="status"></div>
 <script>
 const $=id=>document.getElementById(id),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-async function api(n,b={}){const r=await fetch('/api/'+n,{method:'POST',headers:{'X-Token':'__TOKEN__','Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(d&&d.error)throw Error(d.error);return d}
+async function api(n,b={}){const r=await fetch('/api/'+n,{method:'POST',headers:{'X-Token':'__TOKEN__','Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(d&&d.error){if(d.expired){document.querySelectorAll('dialog[open]').forEach(x=>x.close());showLic()}throw Error(d.error)}return d}
 let tt;function toast(s,er){$('toast').textContent=s;$('toast').className=er?'er':'';$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,er?6000:3500)}
 const guard=f=>async(...a)=>{try{await f(...a)}catch(e){toast(e.message||'操作失败',1)}};
 let M,C,S={},F={owner:[],biz:[],group:[],sector:[],prov:[],q:'',star:false,unread:false,from:'',to:''},items=[],total=0,days={},cur=null,loading=false,seq=0,known=0;
@@ -184,6 +188,12 @@ function openCat(){setsFrom();sites=S.sites.map(x=>({...x}));$('sR').replaceChil
 $('bSites').onclick=$('bPick').onclick=e=>{e.preventDefault();openCat()};
 $('sA').onclick=()=>{const s={id:'',name:'',url:'',biz:''};sites.push(s);siteRow(s)};
 $('sS').onclick=async()=>{try{await api('sites',sites.filter(s=>s.url.trim()));saved.on=[...on];saved.off=[...off];try{localStorage.setItem('p',JSON.stringify(saved))}catch(e){}$('dSites').close();await poll();if($('dNew').open)sync();toast('已保存')}catch(e){$('sE').textContent=e.message}};
+// —— 注册
+let Lc={};async function showLic(){Lc=await api('license');const f=Lc.state==='free';$('lH').textContent=!Lc.expired?'注册':f?'免费使用已满一年，请注册':'注册已到期，请续期';
+ $('lP').textContent=Lc.expired?'已采到的信息还能打开看，注册后才能继续采集和导出。':Lc.state==='forever'?'这台电脑已经终身注册，可以一直使用。':(f?'现在免费使用，可以用到 ':'已注册，可以用到 ')+Lc.until+'。';
+ $('lM').value=Lc.machine;$('lI').value='';$('lE').textContent='';if(!$('dLic').open)$('dLic').showModal()}
+$('bReg').onclick=guard(showLic);$('lC').onclick=guard(async()=>{await navigator.clipboard.writeText($('lM').value);toast('机器码已复制')});
+$('lF').onsubmit=async e=>{e.preventDefault();const v=$('lI').value.trim();if(!v){$('lE').textContent='请先粘贴注册码';return}try{const r=await api('activate',{code:v});$('dLic').close();toast(r.state==='forever'?'注册成功，可以一直使用了':'注册成功，可以用到 '+r.until)}catch(x){$('lE').textContent=x.message}};
 // —— 采集状态
 let capShown='';
 function capOpen(){$('capimg').src='data:image/png;base64,'+S.captcha;$('capI').value='';if(!$('dCap').open)$('dCap').showModal();$('capI').focus()}
@@ -199,5 +209,5 @@ async function poll(){let s;try{s=await api('state')}catch(e){return}const was=S
  $('jP').hidden=!go;$('jR').hidden=go||j.state==='done';$('jX').hidden=j.state==='done';$('jC').hidden=!s.captcha;$('jD').parentNode.hidden=j.state==='done';if(document.activeElement!==$('jD'))$('jD').value=[4,8,15].includes(j.p.delay)?j.p.delay:4;$('jW').hidden=!(j.warns||[]).length;$('jW').textContent='提醒 '+(j.warns||[]).length}
  if(s.captcha&&s.captcha!==capShown){capShown=s.captcha;const o=document.querySelector('dialog[open]');if(!o||o.id==='dCap')capOpen()}if(!s.captcha&&$('dCap').open)$('dCap').close();
  if(s.count!==known){if($('list').scrollTop<40&&!loading){known=s.count;load(0)}else if(s.count>known){$('pill').textContent='有 '+(s.count-known).toLocaleString()+' 条新信息，点这里刷新';$('pill').hidden=false}}else if(was!==s.running&&!total)load()}
-(async()=>{M=await api('meta');C=await api('catalog');buildSide();await poll();known=S.count;await load();setInterval(poll,1500)})().catch(e=>toast(e.message,1));
+(async()=>{M=await api('meta');C=await api('catalog');buildSide();await poll();known=S.count;await load();setInterval(poll,1500);if((await api('license')).expired)showLic()})().catch(e=>toast(e.message,1));
 </script></body></html>

@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	_ "embed"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -18,16 +19,21 @@ import (
 )
 
 const appName = "招标信息采集器"
-const version = "1.1.0"
+const version = "1.2.0"
+
+//go:embed ui/wechat.png
+var wechatPNG []byte
 
 //go:embed ui/index.html
 var indexHTML string
 
 var lastPoll atomic.Int64
+var nowFn = time.Now
 
 type app struct {
 	st  *Store
 	c   *Crawler
+	lic *License
 	tok string
 }
 
@@ -35,7 +41,7 @@ func reply(w http.ResponseWriter, v any, err error) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	if err != nil {
-		v = map[string]string{"error": err.Error()}
+		v = map[string]any{"error": err.Error(), "expired": errors.Is(err, errExpired)}
 	}
 	json.NewEncoder(w).Encode(v)
 }
@@ -57,7 +63,7 @@ func (a *app) handler() http.Handler {
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'")
-		w.Write([]byte(strings.ReplaceAll(indexHTML, "__TOKEN__", a.tok)))
+		w.Write([]byte(strings.NewReplacer("__TOKEN__", a.tok, "__WECHAT__", base64.StdEncoding.EncodeToString(wechatPNG)).Replace(indexHTML)))
 	})
 	api := func(name string, f func(body []byte) (any, error)) {
 		mux.HandleFunc("POST /api/"+name, func(w http.ResponseWriter, r *http.Request) {
@@ -120,10 +126,26 @@ func (a *app) handler() http.Handler {
 		if err := json.Unmarshal(b, &p); err != nil {
 			return nil, err
 		}
+		if err := a.lic.Check(); err != nil {
+			return nil, err
+		}
 		return ok, a.c.Start(p)
 	})
 	api("pause", func([]byte) (any, error) { a.c.Pause(); return ok, nil })
-	api("resume", func([]byte) (any, error) { return ok, a.c.Resume() })
+	api("resume", func([]byte) (any, error) {
+		if err := a.lic.Check(); err != nil {
+			return nil, err
+		}
+		return ok, a.c.Resume()
+	})
+	api("license", func([]byte) (any, error) { return a.lic.Status(), nil })
+	api("activate", func(b []byte) (any, error) {
+		var p struct{ Code string }
+		if err := json.Unmarshal(b, &p); err != nil {
+			return nil, err
+		}
+		return a.lic.Activate(p.Code)
+	})
 	api("delay", func(b []byte) (any, error) {
 		var p struct{ N int }
 		if err := json.Unmarshal(b, &p); err != nil {
@@ -224,6 +246,9 @@ func (a *app) handler() http.Handler {
 		return ok, a.st.Clear()
 	})
 	api("export", func(b []byte) (any, error) {
+		if err := a.lic.Check(); err != nil {
+			return nil, err
+		}
 		var f Filter
 		if err := json.Unmarshal(b, &f); err != nil {
 			return nil, err
@@ -266,7 +291,10 @@ func main() {
 	}
 	k := make([]byte, 16)
 	rand.Read(k)
-	a := &app{st: st, c: newCrawler(st, dir), tok: hex.EncodeToString(k)}
+	lic := &License{machine: machineCode(machineID()), pub: licensePublicKey, now: nowFn}
+	lic.files = trialFiles(dir)
+	lic.code = filepath.Join(filepath.Dir(lic.files[len(lic.files)-1]), "license.key") // 卸载清数据时不会删掉
+	a := &app{lic: lic, st: st, c: newCrawler(st, dir), tok: hex.EncodeToString(k)}
 	ln, err := net.Listen("tcp", listenAddr())
 	if err != nil {
 		fatal("启动失败：" + err.Error())
