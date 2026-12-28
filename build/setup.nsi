@@ -6,9 +6,9 @@ Unicode true
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\ZhaobiaoCaiji"
 Name "${APP}"
 !ifdef WIN7
-OutFile "ZhaobiaoCaiji-Setup-Win7-1.2.2.exe"
+OutFile "ZhaobiaoCaiji-Setup-Win7-1.2.3.exe"
 !else
-OutFile "ZhaobiaoCaiji-Setup-1.2.2.exe"
+OutFile "ZhaobiaoCaiji-Setup-1.2.3.exe"
 !endif
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\ZhaobiaoCaiji"
@@ -23,10 +23,10 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE SimpChinese
-VIProductVersion 1.1.2.2
+VIProductVersion 1.1.2.3
 VIAddVersionKey /LANG=2052 ProductName "${APP}"
 VIAddVersionKey /LANG=2052 FileDescription "${APP} 安装程序"
-VIAddVersionKey /LANG=2052 FileVersion 1.2.2
+VIAddVersionKey /LANG=2052 FileVersion 1.2.3
 VIAddVersionKey /LANG=2052 LegalCopyright ""
 Function .onInit
  ${IfNot} ${RunningX64}
@@ -75,11 +75,16 @@ Section
  File ZhaobiaoCaiji.exe
 !endif
  WriteUninstaller "$INSTDIR\uninstall.exe"
- CreateShortcut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\ZhaobiaoCaiji.exe"
- CreateShortcut "$DESKTOP\${APP}.lnk" "$INSTDIR\ZhaobiaoCaiji.exe"
+ ; Windows 按文件路径缓存图标，所以用单独的新文件名，并通知系统刷新
+ File "/oname=gavel.ico" app.ico
+ Delete "$SMPROGRAMS\${APP}.lnk"
+ Delete "$DESKTOP\${APP}.lnk"
+ CreateShortcut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\ZhaobiaoCaiji.exe" "" "$INSTDIR\gavel.ico" 0
+ CreateShortcut "$DESKTOP\${APP}.lnk" "$INSTDIR\ZhaobiaoCaiji.exe" "" "$INSTDIR\gavel.ico" 0
+ System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0x1000, p 0, p 0)'
  WriteRegStr HKCU "${KEY}" DisplayName "${APP}"
- WriteRegStr HKCU "${KEY}" DisplayVersion 1.2.2
- WriteRegStr HKCU "${KEY}" DisplayIcon "$INSTDIR\ZhaobiaoCaiji.exe"
+ WriteRegStr HKCU "${KEY}" DisplayVersion 1.2.3
+ WriteRegStr HKCU "${KEY}" DisplayIcon "$INSTDIR\gavel.ico"
  WriteRegStr HKCU "${KEY}" InstallLocation "$INSTDIR"
  WriteRegStr HKCU "${KEY}" UninstallString '"$INSTDIR\uninstall.exe"'
 SectionEnd
@@ -87,6 +92,7 @@ Section Uninstall
  Call un.WaitClosed
  Delete "$INSTDIR\ZhaobiaoCaiji.exe"
  Delete "$INSTDIR\uninstall.exe"
+ Delete "$INSTDIR\gavel.ico"
  RMDir /r "$INSTDIR\resources"
  RMDir /r "$INSTDIR\locales"
  Delete "$INSTDIR\*.dll"
