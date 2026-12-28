@@ -21,10 +21,9 @@ jobs:
           Start-Process $f.FullName '/S' -Wait
           $d = "$env:LOCALAPPDATA\Programs\ZhaobiaoCaiji"; $e = "$d\ZhaobiaoCaiji.exe"
           if (!(Test-Path $e)) { throw '没有装上' }
-          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333'
           mkdir shots | Out-Null
-          if ('${{ matrix.kind }}' -eq 'win7') { Start-Process $e '--remote-debugging-port=9333' } else { Start-Process $e }
-          node test/smoke.js 9333 shots; $c = $LASTEXITCODE
+          if ('${{ matrix.kind }}' -eq 'win7') { Start-Process $e '--remote-debugging-port=9333'; node test/smoke.js 9333 shots } else { Start-Process $e; pwsh -File test/uia.ps1 }
+          $c = $LASTEXITCODE
           Get-Content "$env:LOCALAPPDATA\ZhaobiaoCaiji\error.log" -ErrorAction SilentlyContinue
           if ($c) {
             Get-Process | Where-Object { $_.Name -match 'Zhaobiao|webview' } | Format-Table Name, Id, MainWindowTitle, StartTime
