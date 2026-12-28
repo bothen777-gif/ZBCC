@@ -23,11 +23,28 @@ type Site struct {
 	Name string `json:"name"`
 	URL  string `json:"url"`
 	Biz  string `json:"biz"`
+
+	// 以下只用于内置目录
+	Prov   string              `json:"prov,omitempty"`
+	Level  string              `json:"level,omitempty"`
+	Dept   string              `json:"dept,omitempty"`
+	Kind   string              `json:"kind,omitempty"`
+	PID    string              `json:"pid,omitempty"`
+	Status string              `json:"status,omitempty"` // ok 已测通；net 测试时打不开；no 采不了
+	Note   string              `json:"note,omitempty"`
+	Codes  map[string][]string `json:"codes,omitempty"`
+	Pages  map[string][]string `json:"pages,omitempty"` // 按信息类型分开的列表页
+	All    bool                `json:"all,omitempty"`   // 栏目里全是招标信息，不再按关键词过滤
 }
 
 func (c *Crawler) site(id string) Site {
 	for _, s := range c.sites {
 		if s.ID == id {
+			return s
+		}
+	}
+	for _, s := range c.cat.Sites {
+		if s.ID == id && s.Status != "no" {
 			return s
 		}
 	}
@@ -55,6 +72,8 @@ func (c *Crawler) SaveSites(ss []Site) error {
 	return writeFile(c.dir+"/sites.json", ss)
 }
 
+var errNoList = errors.New("没有识别到带日期的招标链接")
+
 func (c *Crawler) crawlSite(u Unit) ([]Rec, bool, error) {
 	c.mu.Lock()
 	s := c.site(u.Site)
@@ -62,17 +81,31 @@ func (c *Crawler) crawlSite(u Unit) ([]Rec, bool, error) {
 	if s.URL == "" {
 		return nil, false, nil
 	}
+	if s.Kind == "zcy" {
+		rs, total, err := c.zcyPage(s, u)
+		return rs, err == nil && len(rs) > 0 && u.Page*100 < min(total, zcyCap+1000), err
+	}
+	if u.Stage != "" {
+		s.URL = u.Stage
+	}
 	rs, err := c.fetchSite(s, u.Page)
+	for i := range rs {
+		if u.Group != "" {
+			rs[i].Group = groupName(u.Group)
+			rs[i].Info = rs[i].Group
+		}
+	}
 	if err != nil {
 		if u.Page > 1 { // 翻过末页
 			return nil, false, nil
 		}
 		return nil, false, err
 	}
-	if u.Page == 1 && len(rs) == 0 {
-		return nil, false, errors.New("这个页面没有识别到带日期的招标链接")
+	if u.Page == 1 && len(rs) == 0 && u.Stage == "" {
+		return nil, false, errNoList
 	}
 	var out []Rec
+	gs := set(u.Groups)
 	oldest, fresh := "9999", false
 	for _, r := range rs {
 		if r.Date < oldest {
@@ -81,7 +114,7 @@ func (c *Crawler) crawlSite(u Unit) ([]Rec, bool, error) {
 		if _, ok := c.st.Get(r.ID); !ok {
 			fresh = true
 		}
-		if r.Date >= u.From && r.Date <= u.To {
+		if r.Date >= u.From && r.Date <= u.To && (len(gs) == 0 || gs[r.Group]) {
 			out = append(out, r)
 		}
 	}
@@ -190,7 +223,10 @@ func linkRec(n *html.Node, base *url.URL, s Site) (Rec, bool) {
 	if a := strings.TrimSpace(attr(n, "title")); len(a) > len(t) || strings.Contains(t, "...") && a != "" {
 		t = a
 	}
-	if len([]rune(t)) < 8 || !bidWord.MatchString(t) {
+	if a := strings.TrimSpace(attr(n, "title")); a != "" && strings.HasPrefix(t, a) {
+		t = a
+	}
+	if len([]rune(t)) < 8 || !s.All && !bidWord.MatchString(t) {
 		return Rec{}, false
 	}
 	u, err := base.Parse(strings.TrimSpace(attr(n, "href")))
@@ -231,15 +267,10 @@ func linkRec(n *html.Node, base *url.URL, s Site) (Rec, bool) {
 		}
 		return x
 	}))
-	g := "招标公告"
-	switch {
-	case regexp.MustCompile(`中标|成交|结果|候选人|流标|废标|终止`).MatchString(t):
-		g = "结果公示"
-	case regexp.MustCompile(`更正|变更|澄清|答疑|延期|补遗`).MatchString(t):
-		g = "变更澄清"
-	case regexp.MustCompile(`合同|意向`).MatchString(t):
-		g = "合同及其他"
+	if len([]rune(t)) < 8 {
+		return Rec{}, false
 	}
+	g := titleGroup(t)
 	biz := s.Biz
 	if biz == "" {
 		biz = "其他"
@@ -249,9 +280,30 @@ func linkRec(n *html.Node, base *url.URL, s Site) (Rec, bool) {
 			biz = "工程建设"
 		}
 	}
+	prov := s.Prov
+	if prov == "" {
+		prov = "自选网站"
+	}
 	return Rec{ID: fmt.Sprintf("w%x", sha1.Sum([]byte(u.String()))), URL: u.String(), Title: t, Date: date, Biz: biz,
-		Group: g, Info: g, Prov: "自选网站", Plat: s.Name, Src: "自选网站", Sector: sectorOf(t)}, true
+		Group: g, Info: g, Prov: prov, Plat: s.Name, Src: s.Name, Sector: sectorOf(t), Owner: ownerOf("", t)}, true
 }
+
+func titleGroup(t string) string {
+	switch {
+	case resWord.MatchString(t):
+		return "结果公示"
+	case chgWord.MatchString(t):
+		return "变更澄清"
+	case regexp.MustCompile(`意向`).MatchString(t):
+		return "采购意向"
+	case regexp.MustCompile(`合同|验收`).MatchString(t):
+		return "合同及其他"
+	}
+	return "招标公告"
+}
+
+var resWord = regexp.MustCompile(`中标|成交|结果|候选|中选|流标|废标|终止|定标`)
+var chgWord = regexp.MustCompile(`更正|变更|澄清|答疑|延期|补遗|补充公告|暂停`)
 
 // ---- 公告正文 ----
 
@@ -264,7 +316,18 @@ type Detail struct {
 func (c *Crawler) Detail(r Rec) (*Detail, error) {
 	const pre = "https://www.ggzy.gov.cn"
 	if !strings.HasPrefix(r.URL, pre+"/information/deal/html/a/") {
-		return nil, errors.New("这条来自自选网站，请打开原网页查看正文")
+		c.mu.Lock()
+		var z *Site
+		for i := range c.cat.Sites {
+			if s := c.cat.Sites[i]; s.Kind == "zcy" && strings.HasPrefix(r.URL, s.URL+"/") {
+				z = &s
+			}
+		}
+		c.mu.Unlock()
+		if z != nil {
+			return c.zcyDetail(*z, r)
+		}
+		return c.pageDetail(r)
 	}
 	b, err := c.get(baseURL + strings.Replace(strings.TrimPrefix(r.URL, pre), "/html/a/", "/html/b/", 1))
 	if err != nil {
@@ -311,6 +374,87 @@ func parseDetail(b []byte) (*Detail, error) {
 	clean(&sb, body)
 	d.HTML = sb.String()
 	return d, nil
+}
+
+func cleanHTML(h string) (string, error) {
+	doc, err := html.Parse(strings.NewReader(h))
+	if err != nil {
+		return "", err
+	}
+	var sb strings.Builder
+	clean(&sb, doc)
+	return sb.String(), nil
+}
+
+// pageDetail 从普通网页里找出正文：文字多、链接文字少的那一块。
+func (c *Crawler) pageDetail(r Rec) (*Detail, error) {
+	req, err := http.NewRequest("GET", r.URL, nil)
+	if err != nil {
+		return nil, err
+	}
+	b, h, err := c.do(req)
+	if err != nil {
+		return nil, err
+	}
+	rd, err := charset.NewReader(bytes.NewReader(b), h.Get("Content-Type"))
+	if err != nil {
+		return nil, err
+	}
+	doc, err := html.Parse(rd)
+	if err != nil {
+		return nil, err
+	}
+	n := mainNode(doc)
+	if n == nil {
+		return nil, errors.New("没有识别出正文，请打开原网页查看")
+	}
+	var sb strings.Builder
+	clean(&sb, n)
+	return &Detail{HTML: sb.String()}, nil
+}
+
+func mainNode(doc *html.Node) *html.Node {
+	size := map[*html.Node]int{}
+	var walk func(*html.Node, bool) int
+	walk = func(n *html.Node, link bool) int {
+		if n.Type == html.TextNode {
+			if link {
+				return 0
+			}
+			return len([]rune(strings.Join(strings.Fields(n.Data), "")))
+		}
+		if n.Type == html.ElementNode {
+			switch n.Data {
+			case "script", "style", "noscript", "head", "select", "nav", "footer":
+				return 0
+			case "a":
+				link = true
+			}
+		}
+		t := 0
+		for k := n.FirstChild; k != nil; k = k.NextSibling {
+			t += walk(k, link)
+		}
+		size[n] = t
+		return t
+	}
+	total := walk(doc, false)
+	if total < 40 {
+		return nil
+	}
+	best := doc
+	for { // 一直往里走，直到没有哪个子块还占大部分文字
+		var next *html.Node
+		for k := best.FirstChild; k != nil; k = k.NextSibling {
+			if size[k]*10 >= size[best]*7 && size[k]*2 >= total {
+				next = k
+			}
+		}
+		if next == nil || next.Data == "p" || next.Data == "table" || next.Data == "span" {
+			return best
+		}
+		best = next
+	}
 }
 
 var okTag = map[string]bool{"p": true, "div": true, "table": true, "tbody": true, "thead": true, "tr": true, "td": true, "th": true, "br": true, "h1": true, "h2": true, "h3": true, "h4": true, "h5": true, "h6": true, "ul": true, "ol": true, "li": true, "b": true, "strong": true, "u": true, "a": true, "sup": true, "sub": true}

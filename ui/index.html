@@ -13,7 +13,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 input[type=text],input[type=date],input[type=search],select{height:36px;border:1px solid #b9c5d0;border-radius:6px;background:#fff;padding:0 10px}
 input[type=checkbox],input[type=radio]{accent-color:var(--acc);width:16px;height:16px;margin:0;flex:none}
 header{background:var(--ink);color:#fff;display:flex;align-items:center;gap:12px;padding:0 16px}
-header h1{font-size:17px;margin:0;white-space:nowrap;width:216px}
+header h1{font-size:17px;margin:0;white-space:nowrap;width:172px}
 header input{flex:1;max-width:520px;min-width:120px;color:var(--fg);border:0}
 header .sp{flex:1}
 header .btn:not(.pri){background:transparent;border-color:#4d6780;color:#fff}header .btn:not(.pri):hover{background:#1d3e5c}
@@ -57,14 +57,18 @@ fieldset{border:0;padding:0;margin:14px 0 0}legend{font-weight:600;padding:0;mar
 .chips{display:flex;flex-wrap:wrap;gap:7px}.chip{position:relative;display:inline-flex}.chip input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
 .chip span{border:1px solid #b9c5d0;border-radius:6px;padding:5px 12px;background:#fff}.chip input:hover+span{border-color:var(--acc)}.chip input:checked+span{background:var(--acc);border-color:var(--acc);color:#fff}.chip input:focus-visible+span{outline:3px solid #58a6d6;outline-offset:1px}
 .note{color:var(--mut);font-size:13px;margin:6px 0 0}
+.catbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 6px}.catbar label{display:flex;gap:6px;align-items:center}
+.cp{background:#e9eef3;padding:5px 12px;font-weight:600;font-size:13px;border-radius:4px;margin-top:8px}
+.cr{display:grid;grid-template-columns:20px minmax(0,1fr) 52px 150px 190px;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid #edf1f4;cursor:pointer}.cr.no{cursor:default;color:var(--mut)}.cr small{display:block;font-size:12px;color:var(--mut)}
+.st{font-size:13px}.st.ok{color:var(--ok)}.st.net{color:var(--warn)}.st.no{color:var(--mut)}
 .siter{display:grid;grid-template-columns:130px minmax(0,1fr) 116px auto auto;gap:8px;margin-bottom:8px}
 .pv{background:var(--bg);border-radius:6px;padding:10px 14px;margin:0 0 10px;font-size:13px;overflow-wrap:anywhere}.pv.er{background:var(--redbg);color:var(--red)}
 #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;z-index:9;max-width:80vw}#toast.er{background:var(--red)}
 #capimg{display:block;height:64px;border:1px solid var(--line);margin:12px 0;border-radius:4px;background:#fff}
 @media(max-width:1180px){main.det{grid-template-columns:minmax(0,1fr) minmax(400px,46%)}main.det aside{display:none}}
 </style></head><body>
-<header><h1>招标信息采集器</h1><input type="search" id="q" placeholder="搜标题或平台，多个词用空格隔开" aria-label="搜索"><div class="sp"></div>
-<button class="btn" id="bSites">自选网站</button><button class="btn" id="bExp">导出 Excel</button><button class="btn pri" id="bNew">开始采集</button></header>
+<header><svg width="32" height="32" viewBox="0 0 512 512" aria-hidden="true" style="flex:none"><rect width="512" height="512" rx="112" fill="#12604a"/><g transform="rotate(-45 246 220)"><rect x="224" y="226" width="44" height="244" rx="22" fill="#f2c14e"/><rect x="146" y="130" width="200" height="124" fill="#fff"/><rect x="112" y="112" width="52" height="160" rx="20" fill="#f2c14e"/><rect x="328" y="112" width="52" height="160" rx="20" fill="#f2c14e"/></g><rect x="92" y="392" width="196" height="48" rx="24" fill="#fff"/></svg><h1>招标信息采集器</h1><input type="search" id="q" placeholder="搜标题或平台，多个词用空格隔开" aria-label="搜索"><div class="sp"></div>
+<button class="btn" id="bSites">官网目录</button><button class="btn" id="bExp">导出 Excel</button><button class="btn pri" id="bNew">开始采集</button></header>
 <div id="job" hidden role="status"><span class="dot"></span><div class="t"><div class="a" id="jA"></div><div class="b" id="jB"></div></div>
 <label class="b">速度 <select id="jD"><option value="4">标准</option><option value="8">慢</option><option value="15">很慢</option></select></label>
 <button class="btn sm" id="jW" hidden></button><button class="btn sm pri" id="jC">输入验证码</button><button class="btn sm" id="jP">暂停</button><button class="btn sm pri" id="jR">继续</button><button class="btn sm" id="jX">结束</button></div>
@@ -77,14 +81,19 @@ fieldset{border:0;padding:0;margin:14px 0 0}legend{font-weight:600;padding:0;mar
 
 <dialog id="dNew"><h2>开始采集</h2><div class="db">
 <fieldset><legend>发布时间</legend><div class="chips" id="cT"></div><div id="rng" hidden style="margin-top:9px"><input type="date" id="t1" aria-label="开始日期"> 至 <input type="date" id="t2" aria-label="结束日期"></div><p class="note">按北京时间。官网只提供最近一年。</p></fieldset>
+<fieldset><legend>采购单位</legend><div class="chips" id="cO"></div><p class="note">地方国企的公告混在各省平台里，采到后会按标题自动分到“国有企业”。</p></fieldset>
 <fieldset><legend>招标分类 <button class="link" data-all="cB">全选/全不选</button></legend><div class="chips" id="cB"></div></fieldset>
 <fieldset><legend>信息类型</legend><div class="chips" id="cG"></div></fieldset>
-<fieldset><legend>来源</legend><div class="chips" id="cS"></div></fieldset>
+<fieldset><legend>来源</legend><div class="chips" id="cS"></div>
+<div id="catL" style="margin-top:9px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn sm" id="bPick">选择各地官网</button><span id="catN"></span></div></fieldset>
 <fieldset id="fsP"><legend>地区 <button class="link" data-all="cP">全选/全不选</button></legend><div class="chips" id="cP"></div><p class="note">只对“地方公共资源交易平台”起作用。选几个省会快很多；全国一天的公告很多，可能要采几个小时。</p></fieldset>
 <fieldset><legend>速度</legend><div class="chips" id="cD"></div><p class="note">越慢越不容易被官网限制访问。中途可以暂停、关软件，下次接着采。</p></fieldset></div>
 <div class="df"><span class="er" id="nE" role="alert"></span><button class="btn" data-close>取消</button><button class="btn pri" id="nGo">开始采集</button></div></dialog>
 
-<dialog id="dSites" style="width:min(940px,94vw)"><h2>自选网站</h2><div class="db"><p>想额外盯某个市县或单位的官网，把它“招标公告列表”那一页的网址加进来，采集时会一起采。网址里的页码可以写成 <b>{page}</b>，软件会自动翻页。</p><div id="sR"></div><button class="btn sm" id="sA">添加一个网站</button><p class="note">先点“测试”看能不能识别。内容靠脚本加载或需要登录的网站采不了。</p></div>
+<dialog id="dSites" style="width:min(980px,95vw)"><h2>官网目录</h2><div class="db">
+<div class="catbar"><input type="search" id="cQ" placeholder="搜省份、市县、部门" aria-label="搜索官网"><select id="cL" aria-label="级别"><option value="">全部级别</option><option>省</option><option>市</option><option>县</option><option>乡镇</option></select><label><input type="checkbox" id="cU">只看能采的</label><span style="flex:1"></span><button class="btn sm" id="cChk">检测能不能打开</button><button class="btn sm" id="cUp">更新目录</button></div>
+<div id="cSum" class="note" style="margin-bottom:8px"></div><div id="cList"></div>
+<h3 style="font-size:15px;margin:22px 0 4px">我自己加的网站</h3><p class="note" style="margin:0 0 10px">把某个官网“招标公告列表”那一页的网址加进来。网址里的页码写成 {page}，软件会自动翻页。靠脚本加载内容或要登录的网站采不了，先点“测试”。</p><div id="sR"></div><button class="btn sm" id="sA">添加一个网站</button></div>
 <div class="df"><span class="er" id="sE" role="alert"></span><button class="btn" data-close>取消</button><button class="btn pri" id="sS">保存</button></div></dialog>
 
 <dialog id="dCap" style="width:400px"><h2>官网要求输入验证码</h2><form id="capF"><div class="db"><p class="note">照图片输入，提交后自动接着采。</p><img id="capimg" alt="验证码图片"><input type="text" id="capI" aria-label="验证码" autocomplete="off" style="width:150px"> <button type="button" class="link" id="capR">看不清，换一张</button></div><div class="df"><button type="button" class="btn" data-close>稍后</button><button class="btn pri">提交</button></div></form></dialog>
@@ -95,10 +104,10 @@ const $=id=>document.getElementById(id),el=(t,c,x)=>{const e=document.createElem
 async function api(n,b={}){const r=await fetch('/api/'+n,{method:'POST',headers:{'X-Token':'__TOKEN__','Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(d&&d.error)throw Error(d.error);return d}
 let tt;function toast(s,er){$('toast').textContent=s;$('toast').className=er?'er':'';$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,er?6000:3500)}
 const guard=f=>async(...a)=>{try{await f(...a)}catch(e){toast(e.message||'操作失败',1)}};
-let M,S={},F={biz:[],group:[],sector:[],prov:[],q:'',star:false,unread:false,from:'',to:''},items=[],total=0,days={},cur=null,loading=false,seq=0,known=0;
-const DIMS=[['biz','招标分类',1],['group','信息类型',1],['sector','行业（按标题识别）',1],['prov','地区',0]];
+let M,C,S={},F={owner:[],biz:[],group:[],sector:[],prov:[],q:'',star:false,unread:false,from:'',to:''},items=[],total=0,days={},cur=null,loading=false,seq=0,known=0;
+const DIMS=[['owner','采购单位',1],['biz','招标分类',1],['group','信息类型',1],['sector','行业（按标题识别）',1],['prov','地区',0]];
 const names={};
-function buildSide(){names.biz=M.biz.map(x=>x.name);names.group=M.groups.map(x=>x.name);names.sector=M.sectors;names.prov=[...M.provs.map(x=>x.name),'央企及部委','自选网站'];
+function buildSide(){names.owner=['政府','国有企业'];names.biz=M.biz.map(x=>x.name);names.group=M.groups.map(x=>x.name);names.sector=M.sectors;names.prov=[...M.provs.map(x=>x.name),'央企及部委','自选网站'];
  for(const [k,t,o] of DIMS){const d=el('details');d.open=!!o;const s=el('summary','',t);const c=el('button','link','清除');c.id='c_'+k;c.hidden=true;c.onclick=e=>{e.preventDefault();F[k]=[];load()};s.append(c);d.append(s);
   for(const n of names[k]){const l=el('label','ck');const i=el('input');i.type='checkbox';i.onchange=()=>{F[k]=i.checked?[...F[k],n]:F[k].filter(x=>x!==n);load()};l.append(i,el('span','',n),el('i','','0'));l.dataset.k=k;l.dataset.n=n;d.append(l)}$('side').append(d)}}
 function paintSide(fc){document.querySelectorAll('.ck').forEach(l=>{const on=F[l.dataset.k].includes(l.dataset.n),c=(fc[l.dataset.k]||{})[l.dataset.n]||0;l.firstChild.checked=on;l.lastChild.textContent=c;l.classList.toggle('on',on);l.classList.toggle('zero',!c&&!on)});
@@ -116,7 +125,7 @@ function row(x){const r=el('div','row'+(x.read?' read':'')+(cur&&cur.id===x.id?'
  const s=el('button','star'+(x.star?' on':''));s.innerHTML=STAR;s.setAttribute('aria-label','收藏');s.setAttribute('aria-pressed',!!x.star);s.onclick=guard(async e=>{e.stopPropagation();await api('flag',{id:x.id,star:!x.star});x.star=!x.star;s.classList.toggle('on',x.star);s.setAttribute('aria-pressed',x.star)});
  r.append(g,t,el('div','c',x.prov),el('div','c',x.group),s);r.onclick=()=>show(x);return r}
 async function show(x){cur=x;document.querySelectorAll('.row.sel').forEach(r=>r.classList.remove('sel'));const r=document.querySelector(`.row[data-id="${CSS.escape(x.id)}"]`);if(r){r.classList.add('sel','read');r.scrollIntoView({block:'nearest'})}
- $('det').hidden=false;$('main').classList.add('det');$('dT').textContent=x.title;$('dM').textContent=[x.date,x.biz,x.info,x.prov,x.plat].filter((v,i,a)=>v&&a.indexOf(v)===i).join(' · ');$('dO').hidden=true;$('dW').textContent=x.src==='自选网站'?'打开原网页':'打开平台网页';$('body').textContent='正在读取正文…';$('body').scrollTop=0;
+ $('det').hidden=false;$('main').classList.add('det');$('dT').textContent=x.title;$('dM').textContent=[x.date,x.biz,x.info,x.prov,x.plat].filter((v,i,a)=>v&&a.indexOf(v)===i).join(' · ');$('dO').hidden=true;$('dW').textContent=x.url.startsWith('https://www.ggzy.gov.cn/')?'打开平台网页':'打开原网页';$('body').textContent='正在读取正文…';$('body').scrollTop=0;
  if(!x.read){x.read=true;api('flag',{id:x.id,read:true}).catch(()=>{})}
  try{const d=await api('detail',{id:x.id});if(cur!==x)return;$('body').innerHTML=d.html;if(d.orig){$('dO').hidden=false;$('dO').onclick=guard(()=>api('open',{url:d.orig}))}}catch(e){if(cur===x)$('body').textContent=e.message}}
 $('body').onclick=e=>{const a=e.target.closest('a');if(a){e.preventDefault();if(a.href)guard(()=>api('open',{url:a.href}))()}};
@@ -126,7 +135,7 @@ $('list').onscroll=()=>{const L=$('list');if(L.scrollTop+L.clientHeight>L.scroll
 $('list').onkeydown=e=>{const d={ArrowDown:1,ArrowUp:-1}[e.key];if(d&&items.length){e.preventDefault();const i=cur?items.findIndex(x=>x.id===cur.id):-1,n=items[Math.max(0,Math.min(items.length-1,i+d))];if(n!==cur){clearTimeout(kt);const go=()=>show(n);cur=n;document.querySelectorAll('.row.sel').forEach(r=>r.classList.remove('sel'));const r=document.querySelector(`.row[data-id="${CSS.escape(n.id)}"]`);r&&(r.classList.add('sel'),r.scrollIntoView({block:'nearest'}));kt=setTimeout(go,300)}}};let kt;
 let qt;$('q').oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>{F.q=$('q').value;load()},250)};
 $('f1').onchange=()=>{F.from=$('f1').value;load()};$('f2').onchange=()=>{F.to=$('f2').value;load()};$('fU').onchange=()=>{F.unread=$('fU').checked;load()};$('fS').onchange=()=>{F.star=$('fS').checked;load()};
-$('clr').onclick=()=>{F={biz:[],group:[],sector:[],prov:[],q:'',star:false,unread:false,from:'',to:''};$('q').value=$('f1').value=$('f2').value='';$('fU').checked=$('fS').checked=false;load()};
+$('clr').onclick=()=>{F={owner:[],biz:[],group:[],sector:[],prov:[],q:'',star:false,unread:false,from:'',to:''};$('q').value=$('f1').value=$('f2').value='';$('fU').checked=$('fS').checked=false;load()};
 $('pill').onclick=()=>load();
 $('bExp').onclick=guard(async()=>{$('bExp').disabled=true;try{const r=await api('export',F);toast('已导出 '+r.n+' 条到 '+r.path)}finally{$('bExp').disabled=false}});
 function ask(t,b,y){return new Promise(r=>{$('aT').textContent=t;$('aB').textContent=b;$('aY').textContent=y;$('aY').onclick=()=>{r(true);$('dAsk').close()};$('dAsk').onclose=()=>r(false);$('dAsk').showModal()})}
@@ -140,25 +149,41 @@ function openNew(){if(S.job&&S.job.state!=='done'){ask('要重新开始吗？','
 function newDlg(){const p=saved,has=(k,d)=>v=>(p[k]||d).includes(v);
  chips('cT',[['1','当天'],['3','近三天'],['10','近十天'],['30','近一月'],['90','近三月'],['x','自定义']],'radio',v=>v===(p.t||'1'));
  chips('cB',M.biz.map(x=>[x.id,x.name]),'checkbox',has('biz',M.biz.map(x=>x.id)));chips('cG',M.groups.map(x=>[x.id,x.name]),'checkbox',has('groups',['T']));
- chips('cS',[...M.srcs.map(x=>[x.id,x.name]),...(S.sites.length?[['site','自选网站（'+S.sites.length+'）']]:[])],'checkbox',v=>v==='site'?p.site!==false:has('srcs',['1','2','6','3','4','5'])(v));
+ chips('cO',[['g','政府'],['e','国有企业']],'checkbox',has('own',['g']));
+ chips('cS',M.srcs.map(x=>[x.id,x.name]),'checkbox',has('srcs',['1','2','6','3','4','5']));
  chips('cP',M.provs.map(x=>[x.id,x.name]),'checkbox',has('provs',M.provs.map(x=>x.id)));chips('cD',[['4','标准'],['8','慢'],['15','很慢']],'radio',v=>v===(p.d||'4'));
  for(const i of ['t1','t2']){$(i).min=M.minDate;$(i).max=M.today}$('t1').value=p.from>=M.minDate?p.from:M.today;$('t2').value=p.to>=M.minDate?p.to:M.today;sync();$('nE').textContent='';if(!$('dNew').open)$('dNew').showModal()}
-function sync(){$('rng').hidden=vals('cT')[0]!=='x';$('fsP').hidden=!vals('cS').includes('1')}$('cT').onchange=$('cS').onchange=sync;
+const SOE=['2','5'];
+function srcsOn(){const o=vals('cO');return vals('cS').filter(x=>o.includes(SOE.includes(x)?'e':'g'))}
+function sync(){$('rng').hidden=vals('cT')[0]!=='x';const o=vals('cO');$('cS').querySelectorAll('input').forEach(i=>i.parentNode.hidden=!o.includes(SOE.includes(i.value)?'e':'g'));$('catL').hidden=!o.includes('g');$('fsP').hidden=!srcsOn().includes('1');$('catN').textContent='已选 '+picked().length+' 个，与上面的平台重复的公告只留一条'}$('cT').onchange=$('cS').onchange=$('cO').onchange=sync;
 document.querySelectorAll('[data-all]').forEach(b=>b.onclick=e=>{e.preventDefault();const a=[...$(b.dataset.all).querySelectorAll('input')],v=!a.every(i=>i.checked);a.forEach(i=>i.checked=v)});
-$('nGo').onclick=async()=>{const t=vals('cT')[0],s=vals('cS');const er=m=>$('nE').textContent=m;const biz=vals('cB'),groups=vals('cG'),provs=vals('cP');
- if(!s.length)return er('请至少选一个来源');if(s.some(x=>x!=='site')&&!biz.length)return er('请至少选一个招标分类');if(s.some(x=>x!=='site')&&!groups.length)return er('请至少选一个信息类型');if(s.includes('1')&&!provs.length)return er('请至少选一个地区');if(t==='x'&&(!$('t1').value||!$('t2').value))return er('请选好开始和结束日期');
+$('nGo').onclick=async()=>{const t=vals('cT')[0],own=vals('cO'),s=srcsOn(),st=own.includes('g')?picked():[];const er=m=>$('nE').textContent=m;const biz=vals('cB'),groups=vals('cG'),provs=vals('cP');
+ if(!own.length)return er('请至少选一种采购单位');if(!s.length&&!st.length)return er('请至少选一个来源');if(!biz.length)return er('请至少选一个招标分类');if(!groups.length)return er('请至少选一个信息类型');if(s.includes('1')&&!provs.length)return er('请至少选一个地区');if(t==='x'&&(!$('t1').value||!$('t2').value))return er('请选好开始和结束日期');
  try{M=await api('meta');let to=M.today,from=to;if(t==='x'){from=$('t1').value;to=$('t2').value}else{const d=new Date(to+'T00:00Z');d.setUTCDate(d.getUTCDate()-(+t-1));from=d.toISOString().slice(0,10)}
- await api('start',{from,to,biz,groups,provs,srcs:s.filter(x=>x!=='site'),sites:s.includes('site')?S.sites.map(x=>x.id):[],delay:+vals('cD')[0]});
- saved={t,biz,groups,provs,srcs:s,site:s.includes('site'),d:vals('cD')[0],from:$('t1').value,to:$('t2').value};try{localStorage.setItem('p',JSON.stringify(saved))}catch(e){}$('dNew').close();await poll();if(!total)load()}catch(e){er(e.message)}};
+ await api('start',{from,to,biz,groups,provs,srcs:s,sites:st,delay:+vals('cD')[0]});
+ saved={...saved,t,own,biz,groups,provs,srcs:vals('cS'),d:vals('cD')[0],from:$('t1').value,to:$('t2').value};try{localStorage.setItem('p',JSON.stringify(saved))}catch(e){}$('dNew').close();await poll();if(!total)load()}catch(e){er(e.message)}};
 $('bNew').onclick=openNew;
 // —— 自选网站
 let sites=[];function siteRow(s){const w=el('div'),r=el('div','siter');const a=el('input'),u=el('input'),b=el('select'),t=el('button','btn','测试'),x=el('button','btn','删除'),pv=el('div','pv');a.type=u.type='text';a.value=s.name;a.placeholder='名称';a.setAttribute('aria-label','名称');u.value=s.url;u.placeholder='https://…/list_{page}.html';u.setAttribute('aria-label','网址');b.setAttribute('aria-label','分类');b.append(new Option('自动分类',''),...M.biz.map(z=>new Option(z.name,z.name)));b.value=s.biz;pv.hidden=true;
  a.oninput=()=>s.name=a.value;u.oninput=()=>s.url=u.value;b.onchange=()=>s.biz=b.value;x.onclick=()=>{sites=sites.filter(z=>z!==s);w.remove()};
  t.onclick=async()=>{t.disabled=true;pv.hidden=false;pv.className='pv';pv.textContent='正在测试…';try{const d=await api('testsite',s);pv.replaceChildren(el('b','','识别到 '+d.total+' 条，例如：'),...d.items.map(i=>el('div','',i.date+'  '+i.title)))}catch(e){pv.className='pv er';pv.textContent=e.message}t.disabled=false};
  r.append(a,u,b,t,x);w.append(r,pv);$('sR').append(w)}
-$('bSites').onclick=()=>{sites=S.sites.map(x=>({...x}));$('sR').replaceChildren();if(!sites.length)sites.push({id:'',name:'',url:'',biz:''});sites.forEach(siteRow);$('sE').textContent='';$('dSites').showModal()};
+const usable=x=>x.status!=='no',stOf=x=>{const k=(S.checks||{})[x.id];return x.status==='no'?['no','采不了：'+x.note]:k?(k.ok?['ok','能采（'+k.time+'）']:['net',k.msg.slice(0,40)]):x.status==='ok'?['ok','已测通']:['net','上次测试时打不开']};
+const dflt=x=>stOf(x)[0]==='ok';let on=new Set(),off=new Set();const setsFrom=()=>{on=new Set(saved.on||[]);off=new Set(saved.off||[])};
+const isOn=x=>usable(x)&&(on.has(x.id)||!off.has(x.id)&&dflt(x));
+const picked=()=>{setsFrom();return [...C.sites.filter(isOn).map(x=>x.id),...S.sites.filter(x=>!off.has(x.id)).map(x=>x.id)]};
+function drawCat(){const q=$('cQ').value.trim().split(/\s+/).filter(Boolean),lv=$('cL').value,u=$('cU').checked,box=$('cList');const top=$('dSites').querySelector('.db').scrollTop;box.replaceChildren();let pv='';
+ const L=C.sites.filter(x=>(!lv||x.level===lv)&&(!u||stOf(x)[0]==='ok')&&q.every(w=>(x.name+x.prov+x.dept+(x.note||'')).includes(w)));const cnt={};C.sites.forEach(x=>cnt[x.prov]=(cnt[x.prov]||0)+(stOf(x)[0]==='ok'));
+ L.map((x,i)=>[x,i]).sort((a,b)=>(cnt[b[0].prov]>0)-(cnt[a[0].prov]>0)||a[0].prov.localeCompare(b[0].prov,'zh')||a[1]-b[1]).forEach(([x])=>{if(x.prov!==pv){pv=x.prov;box.append(el('div','cp',pv))}const no=!usable(x),r=el(no?'div':'label','cr'+(no?' no':'')),i=el('input');i.type='checkbox';i.disabled=no;i.checked=isOn(x);i.setAttribute('aria-label',x.name);i.onchange=()=>{(i.checked?on:off).add(x.id);(i.checked?off:on).delete(x.id);sum()};const n=el('div','',x.name);if(x.note&&!no)n.append(el('small','',x.note));const [k,t]=stOf(x);r.append(i,n,el('span','c',x.level),el('span','c',x.dept),el('span','st '+k,t));box.append(r)});
+ if(!L.length)box.append(el('p','note','没有符合条件的网站'));sum();$('dSites').querySelector('.db').scrollTop=top}
+function sum(){const ok=C.sites.filter(x=>stOf(x)[0]==='ok').length;$('cSum').textContent=`目录第 ${C.version} 版，共 ${C.sites.length} 个网站，其中 ${ok} 个能采，已勾选 ${C.sites.filter(isOn).length} 个。`}
+$('cQ').oninput=$('cL').onchange=$('cU').onchange=drawCat;
+$('cChk').onclick=guard(async()=>{await api('check',{ids:C.sites.filter(usable).map(x=>x.id)});$('cChk').disabled=true;const w=setInterval(async()=>{await poll();$('cChk').textContent=S.testing?'正在检测，还剩 '+S.testing:'检测能不能打开';drawCat();if(!S.testing){clearInterval(w);$('cChk').disabled=false}},1500)});
+$('cUp').onclick=guard(async()=>{$('cUp').disabled=true;try{const r=await api('updatecatalog');C=await api('catalog');drawCat();toast(r.msg)}finally{$('cUp').disabled=false}});
+function openCat(){setsFrom();sites=S.sites.map(x=>({...x}));$('sR').replaceChildren();sites.forEach(siteRow);$('sE').textContent='';drawCat();$('dSites').showModal()}
+$('bSites').onclick=$('bPick').onclick=e=>{e.preventDefault();openCat()};
 $('sA').onclick=()=>{const s={id:'',name:'',url:'',biz:''};sites.push(s);siteRow(s)};
-$('sS').onclick=async()=>{try{await api('sites',sites.filter(s=>s.url.trim()));$('dSites').close();toast('已保存');poll()}catch(e){$('sE').textContent=e.message}};
+$('sS').onclick=async()=>{try{await api('sites',sites.filter(s=>s.url.trim()));saved.on=[...on];saved.off=[...off];try{localStorage.setItem('p',JSON.stringify(saved))}catch(e){}$('dSites').close();await poll();if($('dNew').open)sync();toast('已保存')}catch(e){$('sE').textContent=e.message}};
 // —— 采集状态
 let capShown='';
 function capOpen(){$('capimg').src='data:image/png;base64,'+S.captcha;$('capI').value='';if(!$('dCap').open)$('dCap').showModal();$('capI').focus()}
@@ -174,5 +199,5 @@ async function poll(){let s;try{s=await api('state')}catch(e){return}const was=S
  $('jP').hidden=!go;$('jR').hidden=go||j.state==='done';$('jX').hidden=j.state==='done';$('jC').hidden=!s.captcha;$('jD').parentNode.hidden=j.state==='done';if(document.activeElement!==$('jD'))$('jD').value=[4,8,15].includes(j.p.delay)?j.p.delay:4;$('jW').hidden=!(j.warns||[]).length;$('jW').textContent='提醒 '+(j.warns||[]).length}
  if(s.captcha&&s.captcha!==capShown){capShown=s.captcha;const o=document.querySelector('dialog[open]');if(!o||o.id==='dCap')capOpen()}if(!s.captcha&&$('dCap').open)$('dCap').close();
  if(s.count!==known){if($('list').scrollTop<40&&!loading){known=s.count;load(0)}else if(s.count>known){$('pill').textContent='有 '+(s.count-known).toLocaleString()+' 条新信息，点这里刷新';$('pill').hidden=false}}else if(was!==s.running&&!total)load()}
-(async()=>{M=await api('meta');buildSide();await poll();known=S.count;await load();setInterval(poll,1500)})().catch(e=>toast(e.message,1));
+(async()=>{M=await api('meta');C=await api('catalog');buildSide();await poll();known=S.count;await load();setInterval(poll,1500)})().catch(e=>toast(e.message,1));
 </script></body></html>

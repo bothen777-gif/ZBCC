@@ -22,6 +22,7 @@ type Rec struct {
 	Plat   string `json:"plat"`
 	Src    string `json:"src"`
 	Sector string `json:"sector"`
+	Owner  string `json:"owner"`
 	Read   bool   `json:"read,omitempty"`
 	Star   bool   `json:"star,omitempty"`
 }
@@ -31,7 +32,8 @@ type Store struct {
 	mu   sync.RWMutex
 	path string
 	m    map[string]*Rec
-	l    []*Rec // 日期从新到旧
+	l    []*Rec            // 日期从新到旧
+	keys map[string][]*Rec // 标题比对，跨网站去重
 	f    *os.File
 }
 
@@ -54,8 +56,13 @@ func openStore(path string) (*Store, error) {
 			return nil, err
 		}
 	}
+	s.keys = map[string][]*Rec{}
 	for _, r := range s.m {
+		if r.Owner == "" { // 旧版数据没有这一项
+			r.Owner = ownerOf(map[string]string{"央企招投标": "2", "国资委": "5"}[r.Src], r.Title)
+		}
 		s.l = append(s.l, r)
+		s.index(r)
 	}
 	s.sortL()
 	if lines > len(s.l)+2000 {
@@ -134,6 +141,22 @@ func (s *Store) write(rs ...*Rec) error {
 	return err
 }
 
+func (s *Store) index(r *Rec) {
+	if k := titleKey(r.Title); k != "" {
+		s.keys[k] = append(s.keys[k], r)
+	}
+}
+
+// dup 判断别的网站是否已有同一条：标题相同、信息类型相同、日期相差不超过 10 天。
+func (s *Store) dup(r *Rec) bool {
+	for _, o := range s.keys[titleKey(r.Title)] {
+		if d := daysBetween(o.Date, r.Date); o.Src != r.Src && o.Group == r.Group && d <= 10 && d >= -10 {
+			return true
+		}
+	}
+	return false
+}
+
 // Add 去重写入，返回新增条数。
 func (s *Store) Add(rs []Rec) (int, error) {
 	s.mu.Lock()
@@ -141,7 +164,7 @@ func (s *Store) Add(rs []Rec) (int, error) {
 	var add []*Rec
 	for i := range rs {
 		r := rs[i]
-		if r.ID == "" || s.m[r.ID] != nil {
+		if r.ID == "" || s.m[r.ID] != nil || s.dup(&r) {
 			continue
 		}
 		s.m[r.ID] = &r
@@ -157,6 +180,9 @@ func (s *Store) Add(rs []Rec) (int, error) {
 		return 0, err
 	}
 	s.l = append(s.l, add...)
+	for _, r := range add {
+		s.index(r)
+	}
 	s.sortL()
 	return len(add), nil
 }
@@ -202,13 +228,17 @@ func (s *Store) Clear() error {
 			delete(s.m, r.ID)
 		}
 	}
-	s.l = keep
+	s.l, s.keys = keep, map[string][]*Rec{}
+	for _, r := range keep {
+		s.index(r)
+	}
 	return s.rewrite()
 }
 
 func (s *Store) Len() int { s.mu.RLock(); defer s.mu.RUnlock(); return len(s.l) }
 
 type Filter struct {
+	Owner  []string `json:"owner"`
 	Biz    []string `json:"biz"`
 	Group  []string `json:"group"`
 	Sector []string `json:"sector"`
@@ -240,8 +270,8 @@ func set(a []string) map[string]bool {
 func (s *Store) List(f Filter) ListResult {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	names := [4]string{"biz", "group", "sector", "prov"}
-	sel := [4]map[string]bool{set(f.Biz), set(f.Group), set(f.Sector), set(f.Prov)}
+	names := [5]string{"biz", "group", "sector", "prov", "owner"}
+	sel := [5]map[string]bool{set(f.Biz), set(f.Group), set(f.Sector), set(f.Prov), set(f.Owner)}
 	res := ListResult{Items: []Rec{}, Facets: map[string]map[string]int{}, Days: map[string]int{}}
 	for _, n := range names {
 		res.Facets[n] = map[string]int{}
@@ -260,7 +290,7 @@ next:
 				}
 			}
 		}
-		v := [4]string{r.Biz, r.Group, r.Sector, r.Prov}
+		v := [5]string{r.Biz, r.Group, r.Sector, r.Prov, r.Owner}
 		miss, at := 0, 0
 		for i := range v {
 			if len(sel[i]) > 0 && !sel[i][v[i]] {

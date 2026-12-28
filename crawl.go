@@ -44,7 +44,7 @@ var srcBiz = map[string][]string{
 	"2": {"01"}, "6": {"01"}, "3": {"02"}, "4": {"03", "04"}, "5": {"05"},
 }
 
-var groups = []KV{{"T", "招标公告"}, {"C", "变更澄清"}, {"R", "结果公示"}, {"K", "合同及其他"}, {"O", "开标记录"}}
+var groups = []KV{{"T", "招标公告"}, {"C", "变更澄清"}, {"R", "结果公示"}, {"I", "采购意向"}, {"K", "合同及其他"}, {"O", "开标记录"}}
 
 func groupName(g string) string {
 	for _, x := range groups {
@@ -142,6 +142,8 @@ type Unit struct {
 	Src, Biz, Stage, From, To  string
 	Prov, City, Plat, PlatName string
 	Site                       string
+	Group                      string
+	Groups                     []string
 	Page                       int
 	NoSplit                    bool
 }
@@ -175,6 +177,9 @@ type Crawler struct {
 	capImg  string
 	pass    string
 	sites   []Site
+	cat     *Catalog
+	checks  map[string]Check
+	testing int
 	cities  map[string][]KV
 	plats   []KV
 	areaOK  bool
@@ -185,6 +190,7 @@ func newCrawler(st *Store, dir string) *Crawler {
 	jar, _ := cookiejar.New(nil)
 	c := &Crawler{st: st, dir: dir, unitDur: time.Second,
 		hc: &http.Client{Timeout: 45 * time.Second, Jar: jar, Transport: &http.Transport{Proxy: sysProxy, MaxIdleConns: 4, IdleConnTimeout: 60 * time.Second, TLSHandshakeTimeout: 20 * time.Second}}}
+	c.loadCatalog()
 	if b, err := os.ReadFile(dir + "/sites.json"); err == nil {
 		json.Unmarshal(b, &c.sites)
 	}
@@ -219,12 +225,9 @@ func (c *Crawler) save() { // 需持锁
 	}
 }
 
-func buildQueue(p Params) []Unit {
+func (c *Crawler) buildQueue(p Params) []Unit {
 	var q []Unit
 	bz, gp := set(p.Biz), set(p.Groups)
-	for _, s := range p.Sites {
-		q = append(q, Unit{Site: s, From: p.From, To: p.To, Page: 1})
-	}
 	for _, src := range p.Srcs {
 		for _, b := range srcBiz[src] {
 			if len(bz) > 0 && !bz[b] {
@@ -248,6 +251,46 @@ func buildQueue(p Params) []Unit {
 					}
 				} else {
 					q = append(q, u)
+				}
+			}
+		}
+	}
+	var gn []string
+	for _, g := range p.Groups {
+		gn = append(gn, groupName(g))
+	}
+	for _, id := range p.Sites {
+		s := c.site(id)
+		u := Unit{Site: id, From: p.From, To: p.To, Page: 1, Groups: gn}
+		if s.URL == "" {
+			continue
+		}
+		if len(s.Pages) > 0 {
+			for _, g := range []string{"T", "I", "C", "R", "K"} {
+				if len(gp) > 0 && !gp[g] {
+					continue
+				}
+				for _, l := range s.Pages[g] {
+					v := u
+					v.Group, v.Stage = g, l
+					q = append(q, v)
+				}
+			}
+			continue
+		}
+		if s.Kind != "zcy" {
+			q = append(q, u)
+			continue
+		}
+		for _, g := range []string{"T", "I", "C", "R", "K", "N"} {
+			if g == "N" && len(gp) > 0 && !gp["T"] || g != "N" && len(gp) > 0 && !gp[g] {
+				continue
+			}
+			for _, code := range s.Codes[g] {
+				for to := p.To; to >= p.From; to = addDays(to, -10) { // 每 10 天一段，避免翻页过深
+					v := u
+					v.Group, v.Stage, v.To, v.From = g, code, to, max(p.From, addDays(to, -9))
+					q = append(q, v)
 				}
 			}
 		}
@@ -279,7 +322,7 @@ func (c *Crawler) Start(p Params) error {
 	if p.Delay < 3 {
 		p.Delay = 3
 	}
-	q := buildQueue(p)
+	q := c.buildQueue(p)
 	if len(q) == 0 {
 		return errors.New("按当前勾选没有可采集的内容，请检查来源和分类的组合")
 	}
@@ -377,7 +420,7 @@ func (c *Crawler) RefreshCaptcha() error {
 	return nil
 }
 
-const ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 ZhaobiaoCaiji/1.0"
+const ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 ZhaobiaoCaiji/1.1"
 
 func (c *Crawler) do(req *http.Request) ([]byte, http.Header, error) {
 	req.Header.Set("User-Agent", ua)
@@ -400,7 +443,10 @@ func (c *Crawler) do(req *http.Request) ([]byte, http.Header, error) {
 type statusErr struct{ code int }
 
 func (e *statusErr) Error() string {
-	if e.code == 403 || e.code == 412 {
+	if e.code == 429 {
+		return "网站要求验证码或提示访问频繁"
+	}
+	if e.code == 403 || e.code == 412 || e.code == 418 {
 		return fmt.Sprintf("网站拒绝了访问（HTTP %d）", e.code)
 	}
 	return fmt.Sprintf("网站返回错误（HTTP %d）", e.code)
@@ -533,7 +579,10 @@ func (c *Crawler) split(u Unit) []Unit {
 func (c *Crawler) label(u Unit) string {
 	if u.Site != "" {
 		s := c.site(u.Site)
-		return "自选网站 · " + s.Name
+		if u.Group != "" && u.Group != "N" {
+			return s.Name + " · " + groupName(u.Group)
+		}
+		return s.Name
 	}
 	d := u.From
 	if u.To != u.From {
@@ -620,6 +669,32 @@ func (c *Crawler) loop(stop, wake chan struct{}) {
 		pages := 0
 		if u.Site != "" {
 			recs, more, err = c.crawlSite(u)
+			var se *statusErr
+			stopSite := errors.Is(err, errCaptcha) || errors.As(err, &se) && (se.code == 403 || se.code == 412 || se.code == 418 || se.code == 429)
+			if err == nil && u.Page == 1 || stopSite || err != nil && (fails >= 2 || errors.Is(err, errNoList)) {
+				e := err
+				if !c.set(stop, func(j *Job) { c.mark(u.Site, e) }) {
+					return
+				}
+			}
+			if stopSite { // 网站明确不让采：这个网站剩下的全部跳过，不硬试
+				w := c.label(u) + "：" + err.Error() + "，已停采这个网站"
+				if !c.set(stop, func(j *Job) {
+					k := j.Queue[:0]
+					for _, x := range j.Queue {
+						if x.Site != u.Site {
+							k = append(k, x)
+						}
+					}
+					j.Queue = k
+					j.Warns = append(j.Warns, w)
+					c.save()
+				}) {
+					return
+				}
+				fails = 0
+				continue
+			}
 		} else {
 			var r *apiResp
 			r, err = c.query(u, pass)
@@ -671,7 +746,7 @@ func (c *Crawler) loop(stop, wake chan struct{}) {
 		if err != nil {
 			fails++
 			var se *statusErr
-			if u.Site != "" && fails >= 3 {
+			if u.Site != "" && (fails >= 3 || errors.Is(err, errNoList)) {
 				// 单个自选网站失败不影响其他任务
 				warn, err = c.label(u)+"："+err.Error()+"，已跳过", nil
 			} else if errors.As(err, &se) && (se.code == 403 || se.code == 412) && u.Site == "" {
@@ -752,7 +827,7 @@ func toRecs(u Unit, r *apiResp) []Rec {
 		}
 		out = append(out, Rec{ID: x.ID, URL: "https://www.ggzy.gov.cn" + x.URL, Title: t, Date: d, Biz: bizOf[u.Biz],
 			Group: groupName(stageGroup[stg]), Info: x.InformationTypeText, Prov: pv, Plat: x.TransactionSourcesPlatformText,
-			Src: srcNames[u.Src], Sector: sectorOf(t)})
+			Src: srcNames[u.Src], Sector: sectorOf(t), Owner: ownerOf(u.Src, t)})
 	}
 	return out
 }

@@ -184,6 +184,22 @@ func TestParseList(t *testing.T) {
 	}
 }
 
+// 真实官网列表的写法（北京、永嘉、沙县、郑州水利局）。
+func TestRealLists(t *testing.T) {
+	for _, x := range []struct{ h, date, title string }{
+		{`<li><a href="//www.ccgp-beijing.gov.cn/xxgg/qjxxgg/qjfbgg/2026/12/b.htm" target="_parent">[开发区]荣华街道党群服务中心物业管理服务政府采购项目废标公告</a><span class="datetime" style="float: right">2026-12-28</span></li>`, "2026-12-28", "[开发区]荣华街道党群服务中心物业管理服务政府采购项目废标公告"},
+		{`<li> <a href="/jyxx/003001/003001001/20261102/8.html" class="trade-info" title="永嘉县岩头镇锦园村居家养老服务照料中心提升工程"> <div><p>永嘉县岩头镇锦园村居家养老服务照料中心提升工程</p></div><span>2026-11-02</span></a></li>`, "2026-11-02", "永嘉县岩头镇锦园村居家养老服务照料中心提升工程"},
+		{`<li><span class="bf-pass"> 2026-12-14 </span> <a href="./202612/t20261214_2343203.htm" title="沙县区2026年监测图斑技术服务项目竞争性磋商公告">沙县区2026年监测图斑技术服务项目竞争性磋商公告</a></li>`, "2026-12-14", "沙县区2026年监测图斑技术服务项目竞争性磋商公告"},
+		{`<ul><a href="https://zzsl.zhengzhou.gov.cn/tzgg2/1.jhtml"><span>郑州市尖岗水库巡逻艇更新购置项目竞争性磋商公告（三次）</span> <em>2026-12-10</em></a><a href="https://zzsl.zhengzhou.gov.cn/tzgg2/2.jhtml"><span>另一条</span><em>2026-12-09</em></a></ul>`, "2026-12-10", "郑州市尖岗水库巡逻艇更新购置项目竞争性磋商公告（三次）"},
+	} {
+		u, _ := url.Parse("https://a.gov.cn/")
+		rs, err := parseList([]byte(x.h), u, Site{Name: "A", All: true, Prov: "浙江"})
+		if err != nil || len(rs) != 1 || rs[0].Date != x.date || rs[0].Title != x.title {
+			t.Errorf("%+v", rs)
+		}
+	}
+}
+
 func TestDetail(t *testing.T) {
 	d, err := parseDetail([]byte(`<p class="p_o"><span>发布时间：2026-12-24 23:59</span><span class='detail_url'><a href="https://ggzy.yn.gov.cn/#/x?a=1&b=公告">原文</a></span></p><div id="mycontent"><script>alert(1)</script><p onclick="x()">正文<span style='display: none'>guid</span></p><img src=x onerror=alert(1)><a href="javascript:1">坏</a><table><tr><td colspan='3' style="x">格</td></tr></table></div>`))
 	if err != nil || d.Orig != "https://ggzy.yn.gov.cn/#/x?a=1&b=公告" || d.Time == "" {
@@ -191,5 +207,71 @@ func TestDetail(t *testing.T) {
 	}
 	if d.HTML != `<div><p>正文</p><a>坏</a><table><tbody><tr><td colspan="3">格</td></tr></tbody></table></div>` {
 		t.Fatal(d.HTML)
+	}
+}
+
+func TestCatalog(t *testing.T) {
+	if _, err := parseCatalog(catalogJSON); err != nil {
+		t.Fatal(err)
+	}
+	// 去重与单位类型
+	a, b := titleKey("关于智慧教育助力越城区教育高质量发展建设项目的公开招标公告[绍兴市嘉华项目管理有限公司]"), titleKey("智慧教育助力越城区教育高质量发展建设项目公开招标公告")
+	if a == "" || a != b {
+		t.Fatal(a, b)
+	}
+	if titleKey("招标文件正文.pdf") != "" {
+		t.Fatal("短标题不应参与去重")
+	}
+	for s, w := range map[string]string{"浙江天弘招标代理有限公司关于杭州市丁桥医院净化空调项目的综合比选公告": "政府", "响水县灌江水务有限责任公司聚合氯化铝采购项目招标公告": "国有企业", "某县水利局水库除险加固招标公告（某某咨询有限公司）": "政府"} {
+		if g := ownerOf("1", s); g != w {
+			t.Errorf("%s: %s", s, g)
+		}
+	}
+	calls := 0
+	mux := http.NewServeMux()
+	mux.HandleFunc("/portal/category", func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		var q struct {
+			PageNo           int
+			CategoryCode     string
+			PublishDateBegin string
+		}
+		json.NewDecoder(r.Body).Decode(&q)
+		if q.CategoryCode == "BAD" {
+			w.WriteHeader(429)
+			fmt.Fprint(w, `{"success":false,"code":"NEED_CAPTCHA"}`)
+			return
+		}
+		d := []map[string]any{}
+		for i := (q.PageNo - 1) * 100; i < min(q.PageNo*100, 230); i++ {
+			d = append(d, map[string]any{"articleId": fmt.Sprint(q.CategoryCode, i, "+/=="), "title": fmt.Sprintf("关于某街道第%d号道路养护采购项目的竞争性磋商公告", i), "publishDate": time.Now().UnixMilli(), "districtName": "越城区", "pathName": "非招标公告"})
+		}
+		json.NewEncoder(w).Encode(map[string]any{"success": true, "result": map[string]any{"data": map[string]any{"total": 230, "data": d}}})
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	dir := t.TempDir()
+	st, _ := openStore(dir + "/r.jsonl")
+	st.Add([]Rec{{ID: "x", Title: "某街道第7号道路养护采购项目竞争性磋商公告", Date: today(), Group: "招标公告", Src: "地方公共资源交易平台"}})
+	c := newCrawler(st, dir)
+	c.unitDur = time.Microsecond * 10
+	c.cat = &Catalog{Sites: []Site{{ID: "a", Name: "甲网", Prov: "浙江", Kind: "zcy", URL: srv.URL, PID: "1", Codes: map[string][]string{"T": {"T1"}, "C": {"C1"}}},
+		{ID: "b", Name: "乙网", Prov: "贵州", Kind: "zcy", URL: srv.URL, PID: "1", Codes: map[string][]string{"T": {"BAD", "BAD", "BAD"}}}}}
+	if err := c.Start(Params{From: today(), To: today(), Sites: []string{"a", "b"}, Groups: []string{"T"}}); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 3000; i++ {
+		time.Sleep(time.Millisecond)
+		c.mu.Lock()
+		s := c.job.State
+		c.mu.Unlock()
+		if s == "done" {
+			break
+		}
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.job.State != "done" || st.Len() != 230 || calls != 4 || len(c.job.Warns) != 1 || !c.checks["a"].OK || c.checks["b"].OK {
+		t.Fatal(c.job.State, st.Len(), calls, c.job.Warns, c.checks)
 	}
 }
