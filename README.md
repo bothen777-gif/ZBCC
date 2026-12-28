@@ -2,7 +2,7 @@
 
 Windows 桌面软件：按发布时间和招标分类，慢速采集全国公共资源交易平台上的招标信息，一条一条列在主界面，勾选哪个分类就只看哪一类。
 
-**[下载安装包](https://github.com/bothen777-gif/zhaobiao-caiji/releases/latest/download/ZhaobiaoCaiji-Setup-1.0.0.exe)**（Windows 10/11 64 位）
+**[下载安装包](https://github.com/bothen777-gif/zhaobiao-caiji/raw/main/download/ZhaobiaoCaiji-Setup-1.0.0.exe)**（Windows 10/11 64 位）
 
 ![主界面（图中为测试用的示例数据）](docs/screenshot.png)
 
