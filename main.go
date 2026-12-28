@@ -1,0 +1,256 @@
+package main
+
+import (
+	"crypto/rand"
+	"crypto/subtle"
+	_ "embed"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+	"time"
+)
+
+const appName = "招标信息采集器"
+const version = "1.0.0"
+
+//go:embed ui/index.html
+var indexHTML string
+
+var lastPoll atomic.Int64
+
+type app struct {
+	st  *Store
+	c   *Crawler
+	tok string
+}
+
+func reply(w http.ResponseWriter, v any, err error) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	if err != nil {
+		v = map[string]string{"error": err.Error()}
+	}
+	json.NewEncoder(w).Encode(v)
+}
+
+func openable(u string) error {
+	p, err := url.Parse(u)
+	if err != nil || p.Host == "" || p.Scheme != "http" && p.Scheme != "https" {
+		return errors.New("网址无效")
+	}
+	return openURL(p.String())
+}
+
+func (a *app) handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		if subtle.ConstantTimeCompare([]byte(r.URL.Query().Get("t")), []byte(a.tok)) != 1 {
+			http.Error(w, "forbidden", 403)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'")
+		w.Write([]byte(strings.ReplaceAll(indexHTML, "__TOKEN__", a.tok)))
+	})
+	api := func(name string, f func(body []byte) (any, error)) {
+		mux.HandleFunc("POST /api/"+name, func(w http.ResponseWriter, r *http.Request) {
+			if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Token")), []byte(a.tok)) != 1 {
+				http.Error(w, "forbidden", 403)
+				return
+			}
+			var raw json.RawMessage
+			if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&raw); err != nil {
+				reply(w, nil, err)
+				return
+			}
+			v, err := f(raw)
+			reply(w, v, err)
+		})
+	}
+	ok := map[string]bool{"ok": true}
+	api("meta", func([]byte) (any, error) {
+		var src []KV
+		for _, k := range []string{"1", "2", "6", "3", "4", "5"} {
+			src = append(src, KV{k, srcNames[k]})
+		}
+		return map[string]any{"version": version, "today": today(), "minDate": addDays(today(), -364), "biz": bizNames, "groups": groups, "provs": provinces, "srcs": src, "srcBiz": srcBiz, "sectors": sectorNames()}, nil
+	})
+	api("state", func([]byte) (any, error) {
+		lastPoll.Store(time.Now().Unix())
+		a.c.mu.Lock()
+		defer a.c.mu.Unlock()
+		ss := a.c.sites
+		if ss == nil {
+			ss = []Site{}
+		}
+		m := map[string]any{"count": a.st.Len(), "sites": ss, "captcha": a.c.capImg, "running": a.c.running}
+		if a.c.job != nil {
+			j := *a.c.job
+			m["left"] = len(j.Queue)
+			j.Queue = nil
+			j.Warns = append([]string{}, j.Warns...)
+			m["job"] = j
+		}
+		return m, nil
+	})
+	api("list", func(b []byte) (any, error) {
+		var f Filter
+		if err := json.Unmarshal(b, &f); err != nil {
+			return nil, err
+		}
+		if f.Limit <= 0 || f.Limit > 1000 {
+			f.Limit = 100
+		}
+		return a.st.List(f), nil
+	})
+	api("start", func(b []byte) (any, error) {
+		var p Params
+		if err := json.Unmarshal(b, &p); err != nil {
+			return nil, err
+		}
+		return ok, a.c.Start(p)
+	})
+	api("pause", func([]byte) (any, error) { a.c.Pause(); return ok, nil })
+	api("resume", func([]byte) (any, error) { return ok, a.c.Resume() })
+	api("delay", func(b []byte) (any, error) {
+		var p struct{ N int }
+		if err := json.Unmarshal(b, &p); err != nil {
+			return nil, err
+		}
+		a.c.SetDelay(p.N)
+		return ok, nil
+	})
+	api("cancel", func([]byte) (any, error) { a.c.Cancel(); return ok, nil })
+	api("captcha", func(b []byte) (any, error) {
+		var p struct {
+			Code    string
+			Refresh bool
+		}
+		if err := json.Unmarshal(b, &p); err != nil {
+			return nil, err
+		}
+		if p.Refresh {
+			return ok, a.c.RefreshCaptcha()
+		}
+		a.c.Captcha(strings.TrimSpace(p.Code))
+		return ok, nil
+	})
+	api("flag", func(b []byte) (any, error) {
+		var p struct {
+			ID         string
+			Read, Star *bool
+		}
+		if err := json.Unmarshal(b, &p); err != nil {
+			return nil, err
+		}
+		return ok, a.st.Flag(p.ID, p.Read, p.Star)
+	})
+	api("detail", func(b []byte) (any, error) {
+		var p struct{ ID string }
+		if err := json.Unmarshal(b, &p); err != nil {
+			return nil, err
+		}
+		r, found := a.st.Get(p.ID)
+		if !found {
+			return nil, errors.New("这条信息已不在列表里")
+		}
+		d, err := a.c.Detail(r)
+		return d, err
+	})
+	api("open", func(b []byte) (any, error) {
+		var p struct{ URL string }
+		if err := json.Unmarshal(b, &p); err != nil {
+			return nil, err
+		}
+		return ok, openable(p.URL)
+	})
+	api("sites", func(b []byte) (any, error) {
+		var p []Site
+		if err := json.Unmarshal(b, &p); err != nil {
+			return nil, err
+		}
+		return ok, a.c.SaveSites(p)
+	})
+	api("testsite", func(b []byte) (any, error) {
+		var s Site
+		if err := json.Unmarshal(b, &s); err != nil {
+			return nil, err
+		}
+		u, err := url.Parse(strings.ReplaceAll(strings.TrimSpace(s.URL), "{page}", "1"))
+		if err != nil || u.Host == "" || u.Scheme != "http" && u.Scheme != "https" {
+			return nil, errors.New("网址不对，要以 http:// 或 https:// 开头")
+		}
+		s.URL = strings.TrimSpace(s.URL)
+		rs, err := a.c.fetchSite(s, 1)
+		if err != nil {
+			return nil, err
+		}
+		if len(rs) == 0 {
+			return nil, errors.New("没有识别到带日期的招标链接。请填“公告列表”那一页的网址；内容靠脚本加载的网站目前采不了")
+		}
+		n := len(rs)
+		return map[string]any{"total": n, "items": rs[:min(n, 5)]}, nil
+	})
+	api("clear", func([]byte) (any, error) {
+		a.c.Pause()
+		return ok, a.st.Clear()
+	})
+	api("export", func(b []byte) (any, error) {
+		var f Filter
+		if err := json.Unmarshal(b, &f); err != nil {
+			return nil, err
+		}
+		f.Offset, f.Limit = 0, 0
+		rs := a.st.List(f).Items
+		if len(rs) == 0 {
+			return nil, errors.New("当前列表是空的，没有内容可导出")
+		}
+		if len(rs) > 1000000 {
+			return nil, errors.New("超过 Excel 的行数上限，请先筛选")
+		}
+		p := filepath.Join(downloads(), "招标信息_"+time.Now().Format("20060102_150405")+".xlsx")
+		if err := writeXlsx(p, rs); err != nil {
+			return nil, err
+		}
+		reveal(p)
+		return map[string]any{"path": p, "n": len(rs)}, nil
+	})
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if h, _, _ := net.SplitHostPort(r.Host); h != "127.0.0.1" {
+			http.Error(w, "forbidden", 403)
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})
+}
+
+func main() {
+	if !firstInstance() {
+		return
+	}
+	dir := dataDir()
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		fatal("无法创建数据目录：" + err.Error())
+	}
+	st, err := openStore(filepath.Join(dir, "records.jsonl"))
+	if err != nil {
+		fatal("无法读取本地数据：" + err.Error())
+	}
+	k := make([]byte, 16)
+	rand.Read(k)
+	a := &app{st: st, c: newCrawler(st, dir), tok: hex.EncodeToString(k)}
+	ln, err := net.Listen("tcp", listenAddr())
+	if err != nil {
+		fatal("启动失败：" + err.Error())
+	}
+	go http.Serve(ln, a.handler())
+	runWindow("http://"+ln.Addr().String()+"/?t="+a.tok, dir)
+	a.c.Pause()
+}

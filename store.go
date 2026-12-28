@@ -1,0 +1,285 @@
+package main
+
+import (
+	"bufio"
+	"encoding/json"
+	"os"
+	"sort"
+	"strings"
+	"sync"
+)
+
+// Rec 是一条公告。
+type Rec struct {
+	ID     string `json:"id"`
+	URL    string `json:"url"`
+	Title  string `json:"title"`
+	Date   string `json:"date"`
+	Biz    string `json:"biz"`
+	Group  string `json:"group"`
+	Info   string `json:"info"`
+	Prov   string `json:"prov"`
+	Plat   string `json:"plat"`
+	Src    string `json:"src"`
+	Sector string `json:"sector"`
+	Read   bool   `json:"read,omitempty"`
+	Star   bool   `json:"star,omitempty"`
+}
+
+// Store：内存列表 + 只追加的 JSONL 文件，每采一页立即落盘。
+type Store struct {
+	mu   sync.RWMutex
+	path string
+	m    map[string]*Rec
+	l    []*Rec // 日期从新到旧
+	f    *os.File
+}
+
+func openStore(path string) (*Store, error) {
+	s := &Store{path: path, m: map[string]*Rec{}}
+	lines := 0
+	if f, err := os.Open(path); err == nil {
+		sc := bufio.NewScanner(f)
+		sc.Buffer(make([]byte, 1<<20), 1<<24)
+		for sc.Scan() {
+			var r Rec
+			if json.Unmarshal(sc.Bytes(), &r) == nil && r.ID != "" {
+				lines++
+				s.m[r.ID] = &r
+			}
+		}
+		err = sc.Err()
+		f.Close()
+		if err != nil {
+			return nil, err
+		}
+	}
+	for _, r := range s.m {
+		s.l = append(s.l, r)
+	}
+	s.sortL()
+	if lines > len(s.l)+2000 {
+		if err := s.rewrite(); err != nil {
+			return nil, err
+		}
+		return s, nil
+	}
+	return s, s.reopen()
+}
+
+func (s *Store) reopen() (err error) {
+	s.f, err = os.OpenFile(s.path, os.O_CREATE|os.O_APPEND|os.O_RDWR, 0o644)
+	if err != nil {
+		return err
+	}
+	// 上次异常退出可能留下半行，补一个换行避免粘连
+	if st, e := s.f.Stat(); e == nil && st.Size() > 0 {
+		b := make([]byte, 1)
+		if _, e := s.f.ReadAt(b, st.Size()-1); e == nil && b[0] != '\n' {
+			_, err = s.f.Write([]byte("\n"))
+		}
+	}
+	return err
+}
+
+func (s *Store) sortL() {
+	sort.SliceStable(s.l, func(i, j int) bool {
+		if s.l[i].Date != s.l[j].Date {
+			return s.l[i].Date > s.l[j].Date
+		}
+		return s.l[i].ID < s.l[j].ID
+	})
+}
+
+func (s *Store) rewrite() error {
+	if s.f != nil {
+		s.f.Close()
+		s.f = nil
+	}
+	tmp := s.path + ".tmp"
+	f, err := os.Create(tmp)
+	if err != nil {
+		return err
+	}
+	w := bufio.NewWriter(f)
+	e := json.NewEncoder(w)
+	for _, r := range s.l {
+		if err = e.Encode(r); err != nil {
+			break
+		}
+	}
+	if err == nil {
+		err = w.Flush()
+	}
+	if e := f.Close(); err == nil {
+		err = e
+	}
+	if err == nil {
+		err = os.Rename(tmp, s.path)
+	}
+	if e := s.reopen(); err == nil {
+		err = e
+	}
+	return err
+}
+
+func (s *Store) write(rs ...*Rec) error {
+	var b strings.Builder
+	for _, r := range rs {
+		j, _ := json.Marshal(r)
+		b.Write(j)
+		b.WriteByte('\n')
+	}
+	_, err := s.f.WriteString(b.String())
+	return err
+}
+
+// Add 去重写入，返回新增条数。
+func (s *Store) Add(rs []Rec) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var add []*Rec
+	for i := range rs {
+		r := rs[i]
+		if r.ID == "" || s.m[r.ID] != nil {
+			continue
+		}
+		s.m[r.ID] = &r
+		add = append(add, &r)
+	}
+	if len(add) == 0 {
+		return 0, nil
+	}
+	if err := s.write(add...); err != nil {
+		for _, r := range add {
+			delete(s.m, r.ID)
+		}
+		return 0, err
+	}
+	s.l = append(s.l, add...)
+	s.sortL()
+	return len(add), nil
+}
+
+func (s *Store) Get(id string) (Rec, bool) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if r := s.m[id]; r != nil {
+		return *r, true
+	}
+	return Rec{}, false
+}
+
+func (s *Store) Flag(id string, read, star *bool) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r := s.m[id]
+	if r == nil {
+		return nil
+	}
+	old := *r
+	if read != nil {
+		r.Read = *read
+	}
+	if star != nil {
+		r.Star = *star
+	}
+	if *r == old {
+		return nil
+	}
+	return s.write(r)
+}
+
+// Clear 清空，保留收藏。
+func (s *Store) Clear() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var keep []*Rec
+	for _, r := range s.l {
+		if r.Star {
+			keep = append(keep, r)
+		} else {
+			delete(s.m, r.ID)
+		}
+	}
+	s.l = keep
+	return s.rewrite()
+}
+
+func (s *Store) Len() int { s.mu.RLock(); defer s.mu.RUnlock(); return len(s.l) }
+
+type Filter struct {
+	Biz    []string `json:"biz"`
+	Group  []string `json:"group"`
+	Sector []string `json:"sector"`
+	Prov   []string `json:"prov"`
+	Q      string   `json:"q"`
+	Star   bool     `json:"star"`
+	Unread bool     `json:"unread"`
+	From   string   `json:"from"`
+	To     string   `json:"to"`
+	Offset int      `json:"offset"`
+	Limit  int      `json:"limit"`
+}
+
+type ListResult struct {
+	Total  int                       `json:"total"`
+	Items  []Rec                     `json:"items"`
+	Facets map[string]map[string]int `json:"facets"`
+	Days   map[string]int            `json:"days"`
+}
+
+func set(a []string) map[string]bool {
+	m := map[string]bool{}
+	for _, x := range a {
+		m[x] = true
+	}
+	return m
+}
+
+func (s *Store) List(f Filter) ListResult {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	names := [4]string{"biz", "group", "sector", "prov"}
+	sel := [4]map[string]bool{set(f.Biz), set(f.Group), set(f.Sector), set(f.Prov)}
+	res := ListResult{Items: []Rec{}, Facets: map[string]map[string]int{}, Days: map[string]int{}}
+	for _, n := range names {
+		res.Facets[n] = map[string]int{}
+	}
+	words := strings.Fields(strings.ToLower(f.Q))
+next:
+	for _, r := range s.l {
+		if f.Star && !r.Star || f.Unread && r.Read || f.From != "" && r.Date < f.From || f.To != "" && r.Date > f.To {
+			continue
+		}
+		if len(words) > 0 {
+			t := strings.ToLower(r.Title + " " + r.Plat)
+			for _, w := range words {
+				if !strings.Contains(t, w) {
+					continue next
+				}
+			}
+		}
+		v := [4]string{r.Biz, r.Group, r.Sector, r.Prov}
+		miss, at := 0, 0
+		for i := range v {
+			if len(sel[i]) > 0 && !sel[i][v[i]] {
+				miss++
+				at = i
+			}
+		}
+		if miss == 0 {
+			for i := range v {
+				res.Facets[names[i]][v[i]]++
+			}
+			res.Days[r.Date]++
+			if res.Total >= f.Offset && (f.Limit <= 0 || len(res.Items) < f.Limit) {
+				res.Items = append(res.Items, *r)
+			}
+			res.Total++
+		} else if miss == 1 {
+			res.Facets[names[at]][v[at]]++
+		}
+	}
+	return res
+}

@@ -1,0 +1,178 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>招标信息采集器</title>
+<style>
+:root{--ink:#0f2a43;--fg:#14202b;--mut:#50606f;--line:#dbe2e9;--bg:#f3f6f9;--card:#fff;--acc:#0369a1;--accbg:#e6f1f8;--red:#b42318;--redbg:#fdecea;--ok:#17714a;--warn:#8a5300;--warnbg:#fff4de}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:14px/1.5 "Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:var(--fg);background:var(--bg);display:grid;grid-template-rows:56px auto 1fr;overflow:hidden}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid #58a6d6;outline-offset:1px}
+[hidden]{display:none!important}
+.btn{height:36px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:#fff;white-space:nowrap}.btn:hover{border-color:var(--acc);color:var(--acc)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}.btn.pri:hover{background:#02527e}
+.btn:disabled{opacity:.5;cursor:default}.btn.sm{height:30px;padding:0 10px}
+.link{border:0;background:none;color:var(--acc);padding:2px 4px}.link:hover{text-decoration:underline}
+input[type=text],input[type=date],input[type=search],select{height:36px;border:1px solid #b9c5d0;border-radius:6px;background:#fff;padding:0 10px}
+input[type=checkbox],input[type=radio]{accent-color:var(--acc);width:16px;height:16px;margin:0;flex:none}
+header{background:var(--ink);color:#fff;display:flex;align-items:center;gap:12px;padding:0 16px}
+header h1{font-size:17px;margin:0;white-space:nowrap;width:216px}
+header input{flex:1;max-width:520px;min-width:120px;color:var(--fg);border:0}
+header .sp{flex:1}
+header .btn:not(.pri){background:transparent;border-color:#4d6780;color:#fff}header .btn:not(.pri):hover{background:#1d3e5c}
+#job{background:#fff;border-bottom:1px solid var(--line);padding:9px 16px;display:flex;gap:12px;align-items:center}
+#job .t{min-width:0;flex:1}#job .a{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#job .b{color:var(--mut);font-size:13px}
+.dot{width:10px;height:10px;border-radius:50%;background:#94a3b2;flex:none}.running .dot{background:var(--ok)}.waiting .dot,.captcha .dot{background:#d98a00}
+main{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:0}main.det{grid-template-columns:248px minmax(0,1fr) minmax(400px,38%)}
+aside{overflow:auto;border-right:1px solid var(--line);background:#fff;padding:4px 0 24px}
+aside details{border-bottom:1px solid var(--line);padding:4px 0 8px}
+summary{cursor:pointer;padding:9px 16px;font-weight:600;display:flex;align-items:center;gap:6px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:before{content:"";width:7px;height:7px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(-45deg);margin-right:4px}details[open]>summary:before{transform:rotate(45deg)}
+summary .link{margin-left:auto;font-weight:400;font-size:13px}
+.ck{display:flex;align-items:center;gap:9px;padding:6px 16px 6px 28px;cursor:pointer}.ck:hover{background:var(--bg)}.ck.on{background:var(--accbg);font-weight:600}
+.ck i{margin-left:auto;font-style:normal;color:var(--mut);font-size:13px;font-weight:400;font-variant-numeric:tabular-nums}.ck.zero{color:#6d7a86}
+section#mid{display:grid;grid-template-rows:auto 1fr;min-width:0;min-height:0;position:relative}
+.bar{display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bar b{font-variant-numeric:tabular-nums}.bar .sp{flex:1}.bar label{display:flex;gap:6px;align-items:center;cursor:pointer}.bar input[type=date]{height:32px;width:138px}
+#list{overflow:auto;outline-offset:-3px}
+.day{position:sticky;top:0;background:#e9eef3;padding:5px 16px;font-weight:600;font-size:13px;color:var(--ink);z-index:1;display:flex;gap:10px}.day span{font-weight:400;color:var(--mut)}
+.row{display:grid;grid-template-columns:76px minmax(0,1fr) 78px 74px 32px;gap:12px;align-items:center;padding:9px 8px 9px 16px;background:#fff;border-bottom:1px solid #edf1f4;cursor:pointer;min-height:46px}
+.row:hover{background:#f8fbfd}.row.sel{background:var(--accbg);box-shadow:inset 3px 0 var(--acc)}
+.row .ti{font-weight:600;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.row.read .ti{font-weight:400;color:var(--mut)}
+.row .pl{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .c{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font-size:12px;border-radius:4px;padding:2px 0;text-align:center;background:var(--accbg);color:#024e79;white-space:nowrap}
+.tag.b02{background:#e6f4ec;color:#0f5c3a}.tag.bx{background:#eceff3;color:#3c4a57}
+.star{width:32px;height:32px;border:0;background:none;border-radius:6px;padding:7px}.star svg{width:18px;height:18px;fill:none;stroke:#7b8894;stroke-width:1.8;display:block}.star:hover{background:#e3ebf1}.star.on svg{fill:#d98a00;stroke:#d98a00}
+.empty{padding:72px 24px;text-align:center;color:var(--mut)}.empty h2{color:var(--fg);font-size:18px;margin:0 0 6px}.empty p{margin:0 0 18px}
+#pill{position:absolute;top:60px;left:50%;transform:translateX(-50%);z-index:3;box-shadow:0 4px 14px #0f2a4340;border-radius:18px}
+#det{border-left:1px solid var(--line);background:#fff;display:grid;grid-template-rows:auto 1fr;min-height:0;min-width:0}
+#det .h{padding:14px 18px;border-bottom:1px solid var(--line)}#det h2{font-size:17px;line-height:1.45;margin:0 0 6px;overflow-wrap:anywhere}
+#det .m{color:var(--mut);font-size:13px}#det .acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+#body{overflow:auto;padding:16px 18px;line-height:1.75;overflow-wrap:anywhere;user-select:text}
+#body table{border-collapse:collapse;max-width:100%;margin:8px 0}#body td,#body th{border:1px solid var(--line);padding:5px 8px;vertical-align:top}#body h2,#body h3,#body h4{font-size:15px;margin:14px 0 6px}#body p{margin:6px 0}#body a{color:var(--acc)}
+dialog{border:0;border-radius:10px;padding:0;width:min(760px,94vw);max-height:92vh;box-shadow:0 20px 60px #0f2a4366;color:var(--fg)}dialog::backdrop{background:#0f2a4380}
+dialog[open]{display:flex;flex-direction:column}dialog>h2{margin:0;padding:16px 22px;font-size:17px;border-bottom:1px solid var(--line)}
+.db{padding:6px 22px 16px;overflow:auto}.df{display:flex;gap:10px;justify-content:flex-end;align-items:center;padding:12px 22px;border-top:1px solid var(--line)}.df .er{color:var(--red);margin-right:auto}
+fieldset{border:0;padding:0;margin:14px 0 0}legend{font-weight:600;padding:0;margin-bottom:7px;display:flex;gap:8px;align-items:center;width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:7px}.chip{position:relative;display:inline-flex}.chip input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
+.chip span{border:1px solid #b9c5d0;border-radius:6px;padding:5px 12px;background:#fff}.chip input:hover+span{border-color:var(--acc)}.chip input:checked+span{background:var(--acc);border-color:var(--acc);color:#fff}.chip input:focus-visible+span{outline:3px solid #58a6d6;outline-offset:1px}
+.note{color:var(--mut);font-size:13px;margin:6px 0 0}
+.siter{display:grid;grid-template-columns:130px minmax(0,1fr) 116px auto auto;gap:8px;margin-bottom:8px}
+.pv{background:var(--bg);border-radius:6px;padding:10px 14px;margin:0 0 10px;font-size:13px;overflow-wrap:anywhere}.pv.er{background:var(--redbg);color:var(--red)}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;z-index:9;max-width:80vw}#toast.er{background:var(--red)}
+#capimg{display:block;height:64px;border:1px solid var(--line);margin:12px 0;border-radius:4px;background:#fff}
+@media(max-width:1180px){main.det{grid-template-columns:minmax(0,1fr) minmax(400px,46%)}main.det aside{display:none}}
+</style></head><body>
+<header><h1>招标信息采集器</h1><input type="search" id="q" placeholder="搜标题或平台，多个词用空格隔开" aria-label="搜索"><div class="sp"></div>
+<button class="btn" id="bSites">自选网站</button><button class="btn" id="bExp">导出 Excel</button><button class="btn pri" id="bNew">开始采集</button></header>
+<div id="job" hidden role="status"><span class="dot"></span><div class="t"><div class="a" id="jA"></div><div class="b" id="jB"></div></div>
+<label class="b">速度 <select id="jD"><option value="4">标准</option><option value="8">慢</option><option value="15">很慢</option></select></label>
+<button class="btn sm" id="jW" hidden></button><button class="btn sm pri" id="jC">输入验证码</button><button class="btn sm" id="jP">暂停</button><button class="btn sm pri" id="jR">继续</button><button class="btn sm" id="jX">结束</button></div>
+<main id="main"><aside id="side" aria-label="分类筛选"></aside>
+<section id="mid"><div class="bar"><span>共 <b id="n">0</b> 条</span><button class="link" id="clr" hidden>清除全部筛选</button><div class="sp"></div>
+<label>发布 <input type="date" id="f1" aria-label="发布日期从"></label><label>至 <input type="date" id="f2" aria-label="发布日期到"></label>
+<label><input type="checkbox" id="fU">未读</label><label><input type="checkbox" id="fS">收藏</label><button class="link" id="wipe">清空列表</button></div>
+<div id="list" tabindex="0" aria-label="招标信息列表"></div><button class="btn pri" id="pill" hidden></button></section>
+<section id="det" hidden><div class="h"><h2 id="dT"></h2><div class="m" id="dM"></div><div class="acts"><button class="btn sm pri" id="dO">打开发布网站原文</button><button class="btn sm" id="dW">打开平台网页</button><button class="btn sm" id="dC">复制标题和链接</button><button class="btn sm" id="dX">关闭</button></div></div><div id="body"></div></section></main>
+
+<dialog id="dNew"><h2>开始采集</h2><div class="db">
+<fieldset><legend>发布时间</legend><div class="chips" id="cT"></div><div id="rng" hidden style="margin-top:9px"><input type="date" id="t1" aria-label="开始日期"> 至 <input type="date" id="t2" aria-label="结束日期"></div><p class="note">按北京时间。官网只提供最近一年。</p></fieldset>
+<fieldset><legend>招标分类 <button class="link" data-all="cB">全选/全不选</button></legend><div class="chips" id="cB"></div></fieldset>
+<fieldset><legend>信息类型</legend><div class="chips" id="cG"></div></fieldset>
+<fieldset><legend>来源</legend><div class="chips" id="cS"></div></fieldset>
+<fieldset id="fsP"><legend>地区 <button class="link" data-all="cP">全选/全不选</button></legend><div class="chips" id="cP"></div><p class="note">只对“地方公共资源交易平台”起作用。选几个省会快很多；全国一天的公告很多，可能要采几个小时。</p></fieldset>
+<fieldset><legend>速度</legend><div class="chips" id="cD"></div><p class="note">越慢越不容易被官网限制访问。中途可以暂停、关软件，下次接着采。</p></fieldset></div>
+<div class="df"><span class="er" id="nE" role="alert"></span><button class="btn" data-close>取消</button><button class="btn pri" id="nGo">开始采集</button></div></dialog>
+
+<dialog id="dSites" style="width:min(940px,94vw)"><h2>自选网站</h2><div class="db"><p>想额外盯某个市县或单位的官网，把它“招标公告列表”那一页的网址加进来，采集时会一起采。网址里的页码可以写成 <b>{page}</b>，软件会自动翻页。</p><div id="sR"></div><button class="btn sm" id="sA">添加一个网站</button><p class="note">先点“测试”看能不能识别。内容靠脚本加载或需要登录的网站采不了。</p></div>
+<div class="df"><span class="er" id="sE" role="alert"></span><button class="btn" data-close>取消</button><button class="btn pri" id="sS">保存</button></div></dialog>
+
+<dialog id="dCap" style="width:400px"><h2>官网要求输入验证码</h2><form id="capF"><div class="db"><p class="note">照图片输入，提交后自动接着采。</p><img id="capimg" alt="验证码图片"><input type="text" id="capI" aria-label="验证码" autocomplete="off" style="width:150px"> <button type="button" class="link" id="capR">看不清，换一张</button></div><div class="df"><button type="button" class="btn" data-close>稍后</button><button class="btn pri">提交</button></div></form></dialog>
+<dialog id="dAsk" style="width:440px"><h2 id="aT"></h2><div class="db"><p id="aB" style="white-space:pre-line"></p></div><div class="df"><button class="btn" data-close>取消</button><button class="btn pri" id="aY"></button></div></dialog>
+<div id="toast" hidden role="status"></div>
+<script>
+const $=id=>document.getElementById(id),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+async function api(n,b={}){const r=await fetch('/api/'+n,{method:'POST',headers:{'X-Token':'__TOKEN__','Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(d&&d.error)throw Error(d.error);return d}
+let tt;function toast(s,er){$('toast').textContent=s;$('toast').className=er?'er':'';$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,er?6000:3500)}
+const guard=f=>async(...a)=>{try{await f(...a)}catch(e){toast(e.message||'操作失败',1)}};
+let M,S={},F={biz:[],group:[],sector:[],prov:[],q:'',star:false,unread:false,from:'',to:''},items=[],total=0,days={},cur=null,loading=false,seq=0,known=0;
+const DIMS=[['biz','招标分类',1],['group','信息类型',1],['sector','行业（按标题识别）',1],['prov','地区',0]];
+const names={};
+function buildSide(){names.biz=M.biz.map(x=>x.name);names.group=M.groups.map(x=>x.name);names.sector=M.sectors;names.prov=[...M.provs.map(x=>x.name),'央企及部委','自选网站'];
+ for(const [k,t,o] of DIMS){const d=el('details');d.open=!!o;const s=el('summary','',t);const c=el('button','link','清除');c.id='c_'+k;c.hidden=true;c.onclick=e=>{e.preventDefault();F[k]=[];load()};s.append(c);d.append(s);
+  for(const n of names[k]){const l=el('label','ck');const i=el('input');i.type='checkbox';i.onchange=()=>{F[k]=i.checked?[...F[k],n]:F[k].filter(x=>x!==n);load()};l.append(i,el('span','',n),el('i','','0'));l.dataset.k=k;l.dataset.n=n;d.append(l)}$('side').append(d)}}
+function paintSide(fc){document.querySelectorAll('.ck').forEach(l=>{const on=F[l.dataset.k].includes(l.dataset.n),c=(fc[l.dataset.k]||{})[l.dataset.n]||0;l.firstChild.checked=on;l.lastChild.textContent=c;l.classList.toggle('on',on);l.classList.toggle('zero',!c&&!on)});
+ for(const [k] of DIMS)$('c_'+k).hidden=!F[k].length;$('clr').hidden=!active()}
+const active=()=>DIMS.some(([k])=>F[k].length)||F.q||F.star||F.unread||F.from||F.to;
+async function load(more){if(more&&(loading||items.length>=total))return;const my=++seq;loading=true;try{const r=await api('list',{...F,offset:more?items.length:0,limit:more?100:Math.max(100,more===0?Math.min(items.length,1000):100)});if(my!==seq)return;
+ total=r.total;days=r.days;$('n').textContent=total.toLocaleString();paintSide(r.facets);const L=$('list');if(!more){items=[];L.replaceChildren();if(more!==0)L.scrollTop=0;$('pill').hidden=true;known=S.count||known}
+ let last=items.length?items[items.length-1].date:null;for(const x of r.items){if(x.date!==last){last=x.date;const w='日一二三四五六'[new Date(x.date+'T00:00').getDay()];const d=el('div','day',x.date+' 周'+w);d.append(el('span','',days[x.date]+' 条'));L.append(d)}items.push(x);L.append(row(x))}
+ if(!total)empty(L)}catch(e){toast(e.message,1)}finally{if(my===seq)loading=false}}
+function empty(L){const e=el('div','empty');if(active()&&S.count){e.append(el('h2','','没有符合筛选条件的信息'));const b=el('button','btn','清除全部筛选');b.onclick=()=>$('clr').click();e.append(b)}else if(S.running){e.append(el('h2','','正在采集'),el('p','','采到的信息会陆续出现在这里。'))}else{e.append(el('h2','','还没有招标信息'),el('p','','选好发布时间和招标分类，采到的公告会一条一条列在这里。'));const b=el('button','btn pri','开始采集');b.onclick=openNew;e.append(b)}L.append(e)}
+const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4 6.4 20.400l1.100-6.300L3 9.700l6.200-.9z"/></svg>';
+function row(x){const r=el('div','row'+(x.read?' read':'')+(cur&&cur.id===x.id?' sel':''));r.dataset.id=x.id;
+ const g=el('div');g.append(el('div','tag '+(x.biz==='政府采购'?'b02':x.biz==='工程建设'?'':'bx'),x.biz));
+ const t=el('div');t.style.minWidth=0;const ti=el('div','ti',x.title);ti.title=x.title;t.append(ti);if(x.plat)t.append(el('div','pl',x.plat));
+ const s=el('button','star'+(x.star?' on':''));s.innerHTML=STAR;s.setAttribute('aria-label','收藏');s.setAttribute('aria-pressed',!!x.star);s.onclick=guard(async e=>{e.stopPropagation();await api('flag',{id:x.id,star:!x.star});x.star=!x.star;s.classList.toggle('on',x.star);s.setAttribute('aria-pressed',x.star)});
+ r.append(g,t,el('div','c',x.prov),el('div','c',x.group),s);r.onclick=()=>show(x);return r}
+async function show(x){cur=x;document.querySelectorAll('.row.sel').forEach(r=>r.classList.remove('sel'));const r=document.querySelector(`.row[data-id="${CSS.escape(x.id)}"]`);if(r){r.classList.add('sel','read');r.scrollIntoView({block:'nearest'})}
+ $('det').hidden=false;$('main').classList.add('det');$('dT').textContent=x.title;$('dM').textContent=[x.date,x.biz,x.info,x.prov,x.plat].filter((v,i,a)=>v&&a.indexOf(v)===i).join(' · ');$('dO').hidden=true;$('dW').textContent=x.src==='自选网站'?'打开原网页':'打开平台网页';$('body').textContent='正在读取正文…';$('body').scrollTop=0;
+ if(!x.read){x.read=true;api('flag',{id:x.id,read:true}).catch(()=>{})}
+ try{const d=await api('detail',{id:x.id});if(cur!==x)return;$('body').innerHTML=d.html;if(d.orig){$('dO').hidden=false;$('dO').onclick=guard(()=>api('open',{url:d.orig}))}}catch(e){if(cur===x)$('body').textContent=e.message}}
+$('body').onclick=e=>{const a=e.target.closest('a');if(a){e.preventDefault();if(a.href)guard(()=>api('open',{url:a.href}))()}};
+$('dW').onclick=guard(()=>api('open',{url:cur.url}));$('dC').onclick=guard(async()=>{await navigator.clipboard.writeText(cur.title+'\n'+cur.url);toast('已复制')});
+$('dX').onclick=()=>{$('det').hidden=true;$('main').classList.remove('det');cur=null;document.querySelectorAll('.row.sel').forEach(r=>r.classList.remove('sel'));$('list').focus()};
+$('list').onscroll=()=>{const L=$('list');if(L.scrollTop+L.clientHeight>L.scrollHeight-600)load(1)};
+$('list').onkeydown=e=>{const d={ArrowDown:1,ArrowUp:-1}[e.key];if(d&&items.length){e.preventDefault();const i=cur?items.findIndex(x=>x.id===cur.id):-1,n=items[Math.max(0,Math.min(items.length-1,i+d))];if(n!==cur){clearTimeout(kt);const go=()=>show(n);cur=n;document.querySelectorAll('.row.sel').forEach(r=>r.classList.remove('sel'));const r=document.querySelector(`.row[data-id="${CSS.escape(n.id)}"]`);r&&(r.classList.add('sel'),r.scrollIntoView({block:'nearest'}));kt=setTimeout(go,300)}}};let kt;
+let qt;$('q').oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>{F.q=$('q').value;load()},250)};
+$('f1').onchange=()=>{F.from=$('f1').value;load()};$('f2').onchange=()=>{F.to=$('f2').value;load()};$('fU').onchange=()=>{F.unread=$('fU').checked;load()};$('fS').onchange=()=>{F.star=$('fS').checked;load()};
+$('clr').onclick=()=>{F={biz:[],group:[],sector:[],prov:[],q:'',star:false,unread:false,from:'',to:''};$('q').value=$('f1').value=$('f2').value='';$('fU').checked=$('fS').checked=false;load()};
+$('pill').onclick=()=>load();
+$('bExp').onclick=guard(async()=>{$('bExp').disabled=true;try{const r=await api('export',F);toast('已导出 '+r.n+' 条到 '+r.path)}finally{$('bExp').disabled=false}});
+function ask(t,b,y){return new Promise(r=>{$('aT').textContent=t;$('aB').textContent=b;$('aY').textContent=y;$('aY').onclick=()=>{r(true);$('dAsk').close()};$('dAsk').onclose=()=>r(false);$('dAsk').showModal()})}
+$('wipe').onclick=guard(async()=>{if(await ask('清空列表？','已采到的信息会从本机删除，收藏的会保留。正在进行的采集会暂停。','清空')){await api('clear');$('dX').click();await poll();load()}});
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+// —— 新建采集
+function chips(id,arr,type,on){$(id).replaceChildren(...arr.map(([v,n])=>{const l=el('label','chip'),i=el('input');i.type=type;i.name=id;i.value=v;i.checked=on(v);l.append(i,el('span','',n));return l}))}
+const vals=id=>[...$(id).querySelectorAll('input:checked')].map(i=>i.value);
+let saved={};try{saved=JSON.parse(localStorage.getItem('p')||'{}')}catch(e){}
+function openNew(){if(S.job&&S.job.state!=='done'){ask('要重新开始吗？','上一次采集还没完成。重新开始会放弃剩下的部分，已采到的信息会保留。','重新开始').then(y=>{if(y)api('pause').then(newDlg)});return}newDlg()}
+function newDlg(){const p=saved,has=(k,d)=>v=>(p[k]||d).includes(v);
+ chips('cT',[['1','当天'],['3','近三天'],['10','近十天'],['30','近一月'],['90','近三月'],['x','自定义']],'radio',v=>v===(p.t||'1'));
+ chips('cB',M.biz.map(x=>[x.id,x.name]),'checkbox',has('biz',M.biz.map(x=>x.id)));chips('cG',M.groups.map(x=>[x.id,x.name]),'checkbox',has('groups',['T']));
+ chips('cS',[...M.srcs.map(x=>[x.id,x.name]),...(S.sites.length?[['site','自选网站（'+S.sites.length+'）']]:[])],'checkbox',v=>v==='site'?p.site!==false:has('srcs',['1','2','6','3','4','5'])(v));
+ chips('cP',M.provs.map(x=>[x.id,x.name]),'checkbox',has('provs',M.provs.map(x=>x.id)));chips('cD',[['4','标准'],['8','慢'],['15','很慢']],'radio',v=>v===(p.d||'4'));
+ for(const i of ['t1','t2']){$(i).min=M.minDate;$(i).max=M.today}$('t1').value=p.from>=M.minDate?p.from:M.today;$('t2').value=p.to>=M.minDate?p.to:M.today;sync();$('nE').textContent='';if(!$('dNew').open)$('dNew').showModal()}
+function sync(){$('rng').hidden=vals('cT')[0]!=='x';$('fsP').hidden=!vals('cS').includes('1')}$('cT').onchange=$('cS').onchange=sync;
+document.querySelectorAll('[data-all]').forEach(b=>b.onclick=e=>{e.preventDefault();const a=[...$(b.dataset.all).querySelectorAll('input')],v=!a.every(i=>i.checked);a.forEach(i=>i.checked=v)});
+$('nGo').onclick=async()=>{const t=vals('cT')[0],s=vals('cS');const er=m=>$('nE').textContent=m;const biz=vals('cB'),groups=vals('cG'),provs=vals('cP');
+ if(!s.length)return er('请至少选一个来源');if(s.some(x=>x!=='site')&&!biz.length)return er('请至少选一个招标分类');if(s.some(x=>x!=='site')&&!groups.length)return er('请至少选一个信息类型');if(s.includes('1')&&!provs.length)return er('请至少选一个地区');if(t==='x'&&(!$('t1').value||!$('t2').value))return er('请选好开始和结束日期');
+ try{M=await api('meta');let to=M.today,from=to;if(t==='x'){from=$('t1').value;to=$('t2').value}else{const d=new Date(to+'T00:00Z');d.setUTCDate(d.getUTCDate()-(+t-1));from=d.toISOString().slice(0,10)}
+ await api('start',{from,to,biz,groups,provs,srcs:s.filter(x=>x!=='site'),sites:s.includes('site')?S.sites.map(x=>x.id):[],delay:+vals('cD')[0]});
+ saved={t,biz,groups,provs,srcs:s,site:s.includes('site'),d:vals('cD')[0],from:$('t1').value,to:$('t2').value};try{localStorage.setItem('p',JSON.stringify(saved))}catch(e){}$('dNew').close();await poll();if(!total)load()}catch(e){er(e.message)}};
+$('bNew').onclick=openNew;
+// —— 自选网站
+let sites=[];function siteRow(s){const w=el('div'),r=el('div','siter');const a=el('input'),u=el('input'),b=el('select'),t=el('button','btn','测试'),x=el('button','btn','删除'),pv=el('div','pv');a.type=u.type='text';a.value=s.name;a.placeholder='名称';a.setAttribute('aria-label','名称');u.value=s.url;u.placeholder='https://…/list_{page}.html';u.setAttribute('aria-label','网址');b.setAttribute('aria-label','分类');b.append(new Option('自动分类',''),...M.biz.map(z=>new Option(z.name,z.name)));b.value=s.biz;pv.hidden=true;
+ a.oninput=()=>s.name=a.value;u.oninput=()=>s.url=u.value;b.onchange=()=>s.biz=b.value;x.onclick=()=>{sites=sites.filter(z=>z!==s);w.remove()};
+ t.onclick=async()=>{t.disabled=true;pv.hidden=false;pv.className='pv';pv.textContent='正在测试…';try{const d=await api('testsite',s);pv.replaceChildren(el('b','','识别到 '+d.total+' 条，例如：'),...d.items.map(i=>el('div','',i.date+'  '+i.title)))}catch(e){pv.className='pv er';pv.textContent=e.message}t.disabled=false};
+ r.append(a,u,b,t,x);w.append(r,pv);$('sR').append(w)}
+$('bSites').onclick=()=>{sites=S.sites.map(x=>({...x}));$('sR').replaceChildren();if(!sites.length)sites.push({id:'',name:'',url:'',biz:''});sites.forEach(siteRow);$('sE').textContent='';$('dSites').showModal()};
+$('sA').onclick=()=>{const s={id:'',name:'',url:'',biz:''};sites.push(s);siteRow(s)};
+$('sS').onclick=async()=>{try{await api('sites',sites.filter(s=>s.url.trim()));$('dSites').close();toast('已保存');poll()}catch(e){$('sE').textContent=e.message}};
+// —— 采集状态
+let capShown='';
+function capOpen(){$('capimg').src='data:image/png;base64,'+S.captcha;$('capI').value='';if(!$('dCap').open)$('dCap').showModal();$('capI').focus()}
+$('jC').onclick=capOpen;$('capR').onclick=guard(()=>api('captcha',{refresh:true}).then(poll));$('capF').onsubmit=e=>{e.preventDefault();const v=$('capI').value.trim();if(v){api('captcha',{code:v}).catch(e=>toast(e.message,1));$('dCap').close()}};
+for(const [b,n] of [['jP','pause'],['jR','resume']])$(b).onclick=guard(async()=>{await api(n);await poll()});
+$('jX').onclick=guard(async()=>{if(await ask('结束这次采集？','剩下的不再采，已采到的信息会保留。','结束')){await api('cancel');poll()}});
+$('jD').onchange=guard(()=>api('delay',{n:+$('jD').value}));
+$('jW').onclick=()=>ask('采集提醒',S.job.warns.join('\n'),'知道了');
+const ST={running:'正在采集',paused:'已暂停',captcha:'等待验证码',waiting:'等待中',done:'已完成'};
+async function poll(){let s;try{s=await api('state')}catch(e){return}const was=S.running;S=s;const j=s.job;$('job').hidden=!j;if(j){$('job').className=j.state;const go=s.running;
+ $('jA').textContent=j.state==='running'?'正在采集：'+j.current:(ST[j.state]+(j.msg&&j.msg!==ST[j.state]?'：'+j.msg:''));
+ $('jB').textContent=[j.state==='running'&&j.pageTotal>1?`第 ${j.page} / ${j.pageTotal} 页`:'',`已读 ${j.seen.toLocaleString()} 条，新增 ${j.added.toLocaleString()} 条`,j.state!=='done'?`还剩 ${s.left} 组查询`:''].filter(Boolean).join('　');
+ $('jP').hidden=!go;$('jR').hidden=go||j.state==='done';$('jX').hidden=j.state==='done';$('jC').hidden=!s.captcha;$('jD').parentNode.hidden=j.state==='done';if(document.activeElement!==$('jD'))$('jD').value=[4,8,15].includes(j.p.delay)?j.p.delay:4;$('jW').hidden=!(j.warns||[]).length;$('jW').textContent='提醒 '+(j.warns||[]).length}
+ if(s.captcha&&s.captcha!==capShown){capShown=s.captcha;const o=document.querySelector('dialog[open]');if(!o||o.id==='dCap')capOpen()}if(!s.captcha&&$('dCap').open)$('dCap').close();
+ if(s.count!==known){if($('list').scrollTop<40&&!loading){known=s.count;load(0)}else if(s.count>known){$('pill').textContent='有 '+(s.count-known).toLocaleString()+' 条新信息，点这里刷新';$('pill').hidden=false}}else if(was!==s.running&&!total)load()}
+(async()=>{M=await api('meta');buildSide();await poll();known=S.count;await load();setInterval(poll,1500)})().catch(e=>toast(e.message,1));
+</script></body></html>
