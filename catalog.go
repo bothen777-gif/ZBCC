@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha1"
 	_ "embed"
 	"encoding/json"
 	"errors"
@@ -10,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -17,7 +19,25 @@ import (
 //go:embed catalog.json
 var catalogJSON []byte
 
-var catalogURL = "https://raw.githubusercontent.com/bothen777-gif/zhaobiao-caiji/main/catalog.json"
+//go:embed portals.tsv
+var portalsTSV []byte
+
+var updateURL = "https://raw.githubusercontent.com/bothen777-gif/zhaobiao-caiji/main/"
+
+// parsePortals 读省市县政府和部门的官网名单，第一行是版本号。
+func parsePortals(b []byte) (int, []Site) {
+	l := strings.Split(string(b), "\n")
+	v, _ := strconv.Atoi(strings.TrimPrefix(strings.TrimSpace(l[0]), "#"))
+	var out []Site
+	for _, x := range l[1:] {
+		f := strings.Split(strings.TrimRight(x, "\r"), "\t")
+		if len(f) != 6 || !strings.HasPrefix(f[5], "http://") && !strings.HasPrefix(f[5], "https://") {
+			continue
+		}
+		out = append(out, Site{ID: fmt.Sprintf("p%x", sha1.Sum([]byte(f[5])))[:11], Prov: f[0], City: f[1], Level: f[2], Name: f[3], Dept: f[4], URL: f[5], Kind: "auto"})
+	}
+	return v, out
+}
 
 type Catalog struct {
 	Version int    `json:"version"`
@@ -35,7 +55,7 @@ func parseCatalog(b []byte) (*Catalog, error) {
 		if err != nil || u.Host == "" || u.Scheme != "http" && u.Scheme != "https" || s.ID == "" || s.Name == "" || seen[s.ID] {
 			return nil, fmt.Errorf("目录里“%s”的格式不对", s.Name)
 		}
-		if s.Status != "no" && s.Kind != "html" && s.Kind != "zcy" {
+		if s.Kind != "html" && s.Kind != "zcy" && s.Kind != "page" && s.Kind != "auto" {
 			return nil, fmt.Errorf("目录里“%s”需要新版软件", s.Name)
 		}
 		seen[s.ID] = true
@@ -57,51 +77,64 @@ func (c *Crawler) loadCatalog() {
 			c.cat = n
 		}
 	}
+	v, ps := parsePortals(portalsTSV)
+	if b, err := os.ReadFile(c.dir + "/portals.tsv"); err == nil {
+		if n, x := parsePortals(b); n > v && len(x) > 0 {
+			v, ps = n, x
+		}
+	}
+	c.portalVer = v
+	c.setSites(ps)
+}
+
+func (c *Crawler) setSites(portals []Site) {
+	k := c.cat.Sites[:0:0]
+	c.byID = map[string]Site{}
+	for _, s := range append(append(k, c.cat.Sites...), portals...) {
+		if s.City == "" && s.Kind != "auto" && s.Level != "省" {
+			s.City = cityOf(s.Prov, s.Name)
+		}
+		if _, ok := c.byID[s.ID]; !ok && (s.Kind != "auto" || s.ID != "") {
+			c.byID[s.ID] = s
+			k = append(k, s)
+		}
+	}
+	c.all = k
 }
 
 // UpdateCatalog 从软件的公开仓库取更新的目录，不用重装就能多出新网站。
 func (c *Crawler) UpdateCatalog() (string, error) {
-	b, err := c.get(catalogURL)
+	b1, err := c.get(updateURL + "catalog.json")
 	if err != nil {
 		return "", errors.New("连不上更新地址，先用现有目录")
 	}
-	n, err := parseCatalog(b)
+	b2, err := c.get(updateURL + "portals.tsv")
+	if err != nil {
+		return "", errors.New("连不上更新地址，先用现有目录")
+	}
+	n, err := parseCatalog(b1)
 	if err != nil {
 		return "", err
 	}
+	v, ps := parsePortals(b2)
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if n.Version <= c.cat.Version {
+	if n.Version <= c.cat.Version && v <= c.portalVer {
 		return "目录已经是最新的", nil
 	}
-	d := len(n.Sites) - len(c.cat.Sites)
-	c.cat = n
-	if err := os.WriteFile(c.dir+"/catalog.json", b, 0o644); err != nil {
-		return "", err
-	}
-	return fmt.Sprintf("目录已更新，增加 %d 个网站", max(d, 0)), nil
-}
-
-// TestSite 试读一页，返回识别到的条目。
-func (c *Crawler) TestSite(s Site) ([]Rec, error) {
-	if s.Status == "no" {
-		return nil, errors.New("这个网站目前采不了：" + s.Note)
-	}
-	if s.Kind == "zcy" {
-		rs, _, err := c.zcyPage(s, Unit{From: addDays(today(), -7), To: today(), Stage: s.Codes["T"][0], Group: "T", Page: 1})
-		if err == nil && len(rs) == 0 {
-			err = errors.New("没有读到公告")
+	old := len(c.all)
+	if n.Version > c.cat.Version {
+		if err := os.WriteFile(c.dir+"/catalog.json", b1, 0o644); err != nil {
+			return "", err
 		}
-		return rs, err
 	}
-	if len(s.Pages["T"]) > 0 {
-		s.URL = s.Pages["T"][0]
+	if v > c.portalVer && len(ps) > 0 {
+		if err := os.WriteFile(c.dir+"/portals.tsv", b2, 0o644); err != nil {
+			return "", err
+		}
 	}
-	rs, err := c.fetchSite(s, 1)
-	if err == nil && len(rs) == 0 {
-		err = errors.New("没有识别到带日期的招标链接")
-	}
-	return rs, err
+	c.loadCatalog()
+	return fmt.Sprintf("目录已更新，现在有 %d 个网站，增加 %d 个", len(c.all), max(len(c.all)-old, 0)), nil
 }
 
 const zcyCap = 9000
@@ -127,6 +160,10 @@ func (c *Crawler) zcyPage(s Site, u Unit) ([]Rec, int, error) {
 	req.Header.Set("Content-Type", "application/json;charset=UTF-8")
 	req.Header.Set("Referer", s.URL+"/site/category?parentId="+s.PID)
 	b, _, err := c.do(req)
+	var se *statusErr
+	if errors.As(err, &se) && se.code == 429 {
+		return nil, 0, errCaptcha
+	}
 	if err != nil {
 		return nil, 0, err
 	}

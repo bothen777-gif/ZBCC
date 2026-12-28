@@ -133,8 +133,10 @@ type Params struct {
 	Biz    []string `json:"biz"`
 	Groups []string `json:"groups"`
 	Provs  []string `json:"provs"`
+	Cities []string `json:"cities"` // “省/市”；省和市都不选就是全国
 	Sites  []string `json:"sites"`
 	Delay  int      `json:"delay"` // 秒
+	Page   string   `json:"page"`  // 遇到要验证码的官网：ask 弹出网页，skip 跳过
 }
 
 // Unit 一个查询单元。结果超过平台上限时自动拆成更小的单元。
@@ -144,6 +146,8 @@ type Unit struct {
 	Site                       string
 	Group                      string
 	Groups                     []string
+	CityName                   string // 按市采时的市名，查询前换成平台的编号
+	CityOK                     bool
 	Page                       int
 	NoSplit                    bool
 }
@@ -162,32 +166,54 @@ type Job struct {
 	PageTotal int       `json:"pageTotal"`
 	Started   time.Time `json:"started"`
 	Warns     []string  `json:"warns"`
+	MainErr   string    `json:"mainErr"`
+	Sites     []string  `json:"sites"` // 还没采的官网，末尾先采
+	SiteTotal int       `json:"siteTotal"`
+	SitesHit  int       `json:"sitesHit"`
+	Asks      []Ask     `json:"asks"`
 }
 
 type Crawler struct {
-	mu      sync.Mutex
-	st      *Store
-	dir     string
-	hc      *http.Client
-	job     *Job
-	running bool
-	stop    chan struct{}
-	wake    chan struct{}
-	capTok  string
-	capImg  string
-	pass    string
-	sites   []Site
-	cat     *Catalog
-	cities  map[string][]KV
-	plats   []KV
-	areaOK  bool
-	unitDur time.Duration // 测试时可缩短
+	mu        sync.Mutex
+	st        *Store
+	dir       string
+	hc        *http.Client
+	job       *Job
+	running   bool
+	stop      chan struct{}
+	wake      chan struct{}
+	capTok    string
+	capImg    string
+	pass      string
+	sites     []Site
+	cat       *Catalog
+	all       []Site // 目录里的全部网站
+	portalVer int
+	cities    map[string][]KV
+	plats     []KV
+	areaOK    bool
+	unitDur   time.Duration // 测试时可缩短
+
+	hs        *http.Client // 采各地官网用，超时短一些
+	byID      map[string]Site
+	cols      map[string]Cols
+	busy      map[string]string
+	act       chan string
+	pageClose func()
+	skipMain  bool
+	saved     time.Time
+	api, tok  string
 }
 
 func newCrawler(st *Store, dir string) *Crawler {
 	jar, _ := cookiejar.New(nil)
 	c := &Crawler{st: st, dir: dir, unitDur: time.Second,
 		hc: &http.Client{Timeout: 45 * time.Second, Jar: jar, Transport: &http.Transport{Proxy: sysProxy, TLSClientConfig: tlsConfig(), MaxIdleConns: 4, IdleConnTimeout: 60 * time.Second, TLSHandshakeTimeout: 20 * time.Second}}}
+	c.hs = &http.Client{Timeout: 25 * time.Second, Jar: jar, Transport: &http.Transport{Proxy: sysProxy, TLSClientConfig: tlsConfig(), MaxIdleConns: 40, IdleConnTimeout: 40 * time.Second, TLSHandshakeTimeout: 12 * time.Second}}
+	c.cols, c.act = map[string]Cols{}, make(chan string, 1)
+	if b, err := os.ReadFile(dir + "/cols.json"); err == nil {
+		json.Unmarshal(b, &c.cols)
+	}
 	c.loadCatalog()
 	if b, err := os.ReadFile(dir + "/sites.json"); err == nil {
 		json.Unmarshal(b, &c.sites)
@@ -220,6 +246,8 @@ func (c *Crawler) save() { // 需持锁
 		if err := writeFile(c.dir+"/job.json", c.job); err != nil {
 			c.job.Msg = "进度保存失败：" + err.Error()
 		}
+		writeFile(c.dir+"/cols.json", c.cols)
+		c.saved = time.Now()
 	}
 }
 
@@ -241,7 +269,15 @@ func (c *Crawler) buildQueue(p Params) []Unit {
 					continue
 				}
 				u := Unit{Src: src, Biz: b, Stage: stg, From: p.From, To: p.To, Page: 1}
-				if src == "1" && len(p.Provs) > 0 && len(p.Provs) < len(provinces) {
+				if src == "1" && !p.wide() {
+					pv := p.provNames()
+					for _, x := range p.Cities {
+						if a, b, ok := strings.Cut(x, "/"); ok && !pv[a] && provID(a) != "" {
+							v := u
+							v.Prov, v.CityName = provID(a), b
+							q = append(q, v)
+						}
+					}
 					for _, pv := range p.Provs {
 						v := u
 						v.Prov = pv
@@ -253,50 +289,65 @@ func (c *Crawler) buildQueue(p Params) []Unit {
 			}
 		}
 	}
-	var gn []string
-	for _, g := range p.Groups {
-		gn = append(gn, groupName(g))
+	for i, j := 0, len(q)-1; i < j; i, j = i+1, j-1 {
+		q[i], q[j] = q[j], q[i]
 	}
-	for _, id := range p.Sites {
-		s := c.site(id)
-		u := Unit{Site: id, From: p.From, To: p.To, Page: 1, Groups: gn}
-		if s.URL == "" {
-			continue
-		}
-		if len(s.Pages) > 0 {
-			for _, g := range []string{"T", "I", "C", "R", "K"} {
-				if len(gp) > 0 && !gp[g] {
-					continue
-				}
+	return q
+}
+
+// siteUnits 列出一个已适配官网要读的栏目。
+func (c *Crawler) siteUnits(s Site, p Params) (q []Unit) {
+	gp := set(p.Groups)
+	u := Unit{From: p.From, To: p.To, Page: 1}
+	for _, g := range p.Groups {
+		u.Groups = append(u.Groups, groupName(g))
+	}
+	if len(s.Pages) > 0 {
+		for _, g := range []string{"T", "I", "C", "R", "K"} {
+			if len(gp) == 0 || gp[g] {
 				for _, l := range s.Pages[g] {
 					v := u
 					v.Group, v.Stage = g, l
 					q = append(q, v)
 				}
 			}
+		}
+		return
+	}
+	if s.Kind != "zcy" {
+		return []Unit{u}
+	}
+	for _, g := range []string{"T", "I", "C", "R", "K", "N"} {
+		if len(gp) > 0 && (g == "N" && !gp["T"] || g != "N" && !gp[g]) {
 			continue
 		}
-		if s.Kind != "zcy" {
-			q = append(q, u)
-			continue
-		}
-		for _, g := range []string{"T", "I", "C", "R", "K", "N"} {
-			if g == "N" && len(gp) > 0 && !gp["T"] || g != "N" && len(gp) > 0 && !gp[g] {
-				continue
-			}
-			for _, code := range s.Codes[g] {
-				for to := p.To; to >= p.From; to = addDays(to, -10) { // 每 10 天一段，避免翻页过深
-					v := u
-					v.Group, v.Stage, v.To, v.From = g, code, to, max(p.From, addDays(to, -9))
-					q = append(q, v)
-				}
+		for _, code := range s.Codes[g] {
+			for to := p.To; to >= p.From; to = addDays(to, -10) { // 每 10 天一段，避免翻页过深
+				v := u
+				v.Group, v.Stage, v.To, v.From = g, code, to, max(p.From, addDays(to, -9))
+				q = append(q, v)
 			}
 		}
 	}
-	for i, j := 0, len(q)-1; i < j; i, j = i+1, j-1 {
-		q[i], q[j] = q[j], q[i]
+	return
+}
+
+// pickSites 按所选地区留下官网，并倒序排好（末尾先采）。
+func (c *Crawler) pickSites(p Params) []string {
+	names, cs, some := p.provNames(), set(p.Cities), map[string]bool{}
+	for x := range cs {
+		a, _, _ := strings.Cut(x, "/")
+		some[a] = true
 	}
-	return q
+	var out []string
+	for i := len(p.Sites) - 1; i >= 0; i-- {
+		s := c.site(p.Sites[i])
+		// 只选了市的时候，省级采购网、交易平台也要看，采到后按地名留下所选的市
+		if s.URL != "" && (p.wide() || s.Prov == "" || names[s.Prov] || cs[s.Prov+"/"+s.City] || some[s.Prov] && s.City == "" && s.Kind != "auto") {
+			out = append(out, p.Sites[i])
+		}
+	}
+	return out
 }
 
 func (c *Crawler) Start(p Params) error {
@@ -320,8 +371,12 @@ func (c *Crawler) Start(p Params) error {
 	if p.Delay < 3 {
 		p.Delay = 3
 	}
+	c.mu.Lock()
+	ss := c.pickSites(p)
+	c.mu.Unlock()
+	p.Sites = nil // 名单很长，只在 Job.Sites 里留一份
 	q := c.buildQueue(p)
-	if len(q) == 0 {
+	if len(q) == 0 && len(ss) == 0 {
 		return errors.New("按当前勾选没有可采集的内容，请检查来源和分类的组合")
 	}
 	c.mu.Lock()
@@ -329,7 +384,7 @@ func (c *Crawler) Start(p Params) error {
 	if c.running {
 		return errors.New("正在采集中，请先暂停")
 	}
-	c.job = &Job{P: p, Queue: q, Started: time.Now(), Warns: []string{}}
+	c.job = &Job{P: p, Queue: q, Sites: ss, SiteTotal: len(ss), Started: time.Now(), Warns: []string{}}
 	c.launch()
 	return nil
 }
@@ -339,7 +394,12 @@ func (c *Crawler) launch() { // 需持锁
 	c.job.State, c.job.Msg = "running", ""
 	c.stop, c.wake = make(chan struct{}), make(chan struct{}, 1)
 	c.save()
-	go c.loop(c.stop, c.wake)
+	c.busy, c.job.MainErr = map[string]string{}, ""
+	select {
+	case <-c.act:
+	default:
+	}
+	go c.run(c.stop, c.wake)
 }
 
 func (c *Crawler) Resume() error {
@@ -348,7 +408,7 @@ func (c *Crawler) Resume() error {
 	if c.running {
 		return nil
 	}
-	if c.job == nil || len(c.job.Queue) == 0 {
+	if c.job == nil || len(c.job.Queue)+len(c.job.Sites)+len(c.job.Asks) == 0 {
 		return errors.New("没有可继续的任务")
 	}
 	c.launch()
@@ -373,6 +433,7 @@ func (c *Crawler) Cancel() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.job != nil {
+		c.job.Sites, c.job.Asks = nil, nil
 		c.job.Queue, c.job.State, c.job.Msg = nil, "done", "已结束，采到的信息都已保留"
 		c.save()
 	}
@@ -575,13 +636,6 @@ func (c *Crawler) split(u Unit) []Unit {
 }
 
 func (c *Crawler) label(u Unit) string {
-	if u.Site != "" {
-		s := c.site(u.Site)
-		if u.Group != "" && u.Group != "N" {
-			return s.Name + " · " + groupName(u.Group)
-		}
-		return s.Name
-	}
 	d := u.From
 	if u.To != u.From {
 		d += " 至 " + u.To
@@ -592,9 +646,13 @@ func (c *Crawler) label(u Unit) string {
 			s += " · " + p.Name
 		}
 	}
-	for _, x := range c.cities[u.Prov] {
-		if x.ID == u.City && u.City != "" {
-			s += x.Name
+	if u.CityName != "" {
+		s += u.CityName
+	} else {
+		for _, x := range c.cities[u.Prov] {
+			if x.ID == u.City && u.City != "" {
+				s += x.Name
+			}
 		}
 	}
 	if u.PlatName != "" {
@@ -625,14 +683,9 @@ func (c *Crawler) set(stop chan struct{}, f func(*Job)) bool {
 	return true
 }
 
+// halt 停下平台这一路，各地官网继续采。
 func (c *Crawler) halt(stop chan struct{}, msg string) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.stop == stop && c.running {
-		c.running = false
-		c.job.State, c.job.Msg = "paused", msg
-		c.save()
-	}
+	c.set(stop, func(j *Job) { j.State, j.MainErr = "running", msg; c.save() })
 }
 
 func (c *Crawler) loop(stop, wake chan struct{}) {
@@ -641,15 +694,14 @@ func (c *Crawler) loop(stop, wake chan struct{}) {
 		var u Unit
 		var delay int
 		var pass string
+		var reg Params
 		empty := false
 		if !c.set(stop, func(j *Job) {
 			if len(j.Queue) == 0 {
-				j.State, j.Msg, empty = "done", "全部采集完成", true
-				c.running = false
-				c.save()
+				j.State, j.Msg, j.Current, empty = "running", "", "", true
 				return
 			}
-			u = j.Queue[len(j.Queue)-1]
+			u, reg = j.Queue[len(j.Queue)-1], j.P
 			j.State = "running"
 			j.Current, j.Page, delay = c.label(u), u.Page, j.P.Delay
 			if u.Page == 1 {
@@ -665,28 +717,18 @@ func (c *Crawler) loop(stop, wake chan struct{}) {
 		var kids []Unit
 		warn := ""
 		pages := 0
-		if u.Site != "" {
-			recs, more, err = c.crawlSite(u)
-			var se *statusErr
-			stopSite := errors.Is(err, errCaptcha) || errors.As(err, &se) && (se.code == 403 || se.code == 412 || se.code == 418 || se.code == 429)
-			if stopSite { // 网站明确不让采：这个网站剩下的全部跳过，不硬试
-				if !c.set(stop, func(j *Job) {
-					k := j.Queue[:0]
-					for _, x := range j.Queue {
-						if x.Site != u.Site {
-							k = append(k, x)
-						}
-					}
-					j.Queue = k
-					c.save()
-				}) {
-					return
-				}
-				fails = 0
-				continue
-			}
-		} else {
+		{
 			var r *apiResp
+			if u.CityName != "" && u.City == "" && !u.CityOK {
+				c.loadAreas()
+				for _, x := range c.cities[u.Prov] {
+					if x.Name == u.CityName || shortCity(x.Name) == shortCity(u.CityName) {
+						u.City = x.ID
+						break
+					}
+				}
+				u.CityOK = u.City != ""
+			}
 			r, err = c.query(u, pass)
 			if err == nil {
 				switch r.Code {
@@ -696,6 +738,12 @@ func (c *Crawler) loop(stop, wake chan struct{}) {
 					}
 					if kids == nil {
 						recs = toRecs(u, r)
+						for i := range recs {
+							if u.CityOK && u.CityName != "" {
+								recs[i].City = u.CityName
+							}
+						}
+						recs = reg.inRegion(recs)
 						pages = min(r.Data.Pages, siteCap/20)
 						more = u.Page < pages && len(r.Data.Records) > 0
 						if r.Data.Total >= siteCap && !u.NoSplit && u.Page == 1 {
@@ -714,6 +762,12 @@ func (c *Crawler) loop(stop, wake chan struct{}) {
 					case <-stop:
 						return
 					case <-wake:
+					}
+					skip := false
+					c.set(stop, func(*Job) { skip, c.skipMain = c.skipMain, false })
+					if skip {
+						c.halt(stop, "全国公共资源交易平台要验证码，剩下的部分您选了跳过；点“继续”可以接着采")
+						return
 					}
 					continue
 				case 800:
@@ -736,14 +790,7 @@ func (c *Crawler) loop(stop, wake chan struct{}) {
 		if err != nil {
 			fails++
 			var se *statusErr
-			if u.Site != "" && (fails >= 2 || errors.Is(err, errNoList)) {
-				err = nil // 跑不通的官网直接跳过，不打扰用户
-			} else if u.Site != "" {
-				if !c.wait(stop, 5*c.unitDur) {
-					return
-				}
-				continue
-			} else if errors.As(err, &se) && (se.code == 403 || se.code == 412) && u.Site == "" {
+			if errors.As(err, &se) && (se.code == 403 || se.code == 412) {
 				c.halt(stop, err.Error()+"。请过一会儿再点“继续”；开着 VPN 的话先关掉试试")
 				return
 			} else if fails >= 6 {
@@ -824,4 +871,18 @@ func toRecs(u Unit, r *apiResp) []Rec {
 			Src: srcNames[u.Src], Sector: sectorOf(t), Owner: ownerOf(u.Src, t)})
 	}
 	return out
+}
+
+// SkipCaptcha 不输平台的验证码，平台剩下的先不采。
+func (c *Crawler) SkipCaptcha() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.capTok == "" {
+		return
+	}
+	c.capTok, c.capImg, c.skipMain = "", "", true
+	select {
+	case c.wake <- struct{}{}:
+	default:
+	}
 }

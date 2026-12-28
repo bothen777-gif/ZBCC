@@ -257,7 +257,8 @@ func TestCatalog(t *testing.T) {
 	c.unitDur = time.Microsecond * 10
 	c.cat = &Catalog{Sites: []Site{{ID: "a", Name: "甲网", Prov: "浙江", Kind: "zcy", URL: srv.URL, PID: "1", Codes: map[string][]string{"T": {"T1"}, "C": {"C1"}}},
 		{ID: "b", Name: "乙网", Prov: "贵州", Kind: "zcy", URL: srv.URL, PID: "1", Codes: map[string][]string{"T": {"BAD", "BAD", "BAD"}}}}}
-	if err := c.Start(Params{From: today(), To: today(), Sites: []string{"a", "b"}, Groups: []string{"T"}}); err != nil {
+	c.setSites(nil)
+	if err := c.Start(Params{From: today(), To: today(), Sites: []string{"a", "b"}, Groups: []string{"T"}, Page: "skip"}); err != nil {
 		t.Fatal(err)
 	}
 	for i := 0; i < 3000; i++ {

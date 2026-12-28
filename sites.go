@@ -5,8 +5,6 @@ import (
 	"crypto/sha1"
 	"errors"
 	"fmt"
-	"io"
-	"net/http"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -14,7 +12,6 @@ import (
 	"time"
 
 	"golang.org/x/net/html"
-	"golang.org/x/net/html/charset"
 )
 
 // Site 用户自己添加的官网列表页。网址里可写 {page} 表示页码。
@@ -25,16 +22,18 @@ type Site struct {
 	Biz  string `json:"biz"`
 
 	// 以下只用于内置目录
-	Prov   string              `json:"prov,omitempty"`
-	Level  string              `json:"level,omitempty"`
-	Dept   string              `json:"dept,omitempty"`
-	Kind   string              `json:"kind,omitempty"`
-	PID    string              `json:"pid,omitempty"`
-	Status string              `json:"status,omitempty"` // ok 已测通；net 测试时打不开；no 采不了
-	Note   string              `json:"note,omitempty"`
-	Codes  map[string][]string `json:"codes,omitempty"`
-	Pages  map[string][]string `json:"pages,omitempty"` // 按信息类型分开的列表页
-	All    bool                `json:"all,omitempty"`   // 栏目里全是招标信息，不再按关键词过滤
+	Prov  string              `json:"prov,omitempty"`
+	Level string              `json:"level,omitempty"`
+	Dept  string              `json:"dept,omitempty"`
+	Kind  string              `json:"kind,omitempty"`
+	PID   string              `json:"pid,omitempty"`
+	City  string              `json:"city,omitempty"`
+	Page  string              `json:"page,omitempty"` // 要用户自己操作的查询页
+	Note  string              `json:"note,omitempty"`
+	Codes map[string][]string `json:"codes,omitempty"`
+	Pages map[string][]string `json:"pages,omitempty"` // 按信息类型分开的列表页
+	All   bool                `json:"all,omitempty"`   // 栏目里全是招标信息，不再按关键词过滤
+	Loose bool                `json:"-"`               // 弹出网页里的条目可能没有链接
 }
 
 func (c *Crawler) site(id string) Site {
@@ -43,10 +42,8 @@ func (c *Crawler) site(id string) Site {
 			return s
 		}
 	}
-	for _, s := range c.cat.Sites {
-		if s.ID == id && s.Status != "no" {
-			return s
-		}
+	if s, ok := c.byID[id]; ok {
+		return s
 	}
 	return Site{Name: "已删除的网站"}
 }
@@ -74,13 +71,7 @@ func (c *Crawler) SaveSites(ss []Site) error {
 
 var errNoList = errors.New("没有识别到带日期的招标链接")
 
-func (c *Crawler) crawlSite(u Unit) ([]Rec, bool, error) {
-	c.mu.Lock()
-	s := c.site(u.Site)
-	c.mu.Unlock()
-	if s.URL == "" {
-		return nil, false, nil
-	}
+func (c *Crawler) crawlSite(s Site, u Unit) ([]Rec, bool, error) {
 	if s.Kind == "zcy" {
 		rs, total, err := c.zcyPage(s, u)
 		return rs, err == nil && len(rs) > 0 && u.Page*100 < min(total, zcyCap+1000), err
@@ -137,24 +128,12 @@ func mkDate(y, m, d string) string {
 	return s
 }
 
-func (c *Crawler) fetchSite(s Site, page int) ([]Rec, error) {
-	req, err := http.NewRequest("GET", strings.ReplaceAll(s.URL, "{page}", strconv.Itoa(page)), nil)
+func (c *Crawler) fetchSite(s Site, n int) ([]Rec, error) {
+	p, err := c.fetchPage(strings.ReplaceAll(s.URL, "{page}", strconv.Itoa(n)))
 	if err != nil {
 		return nil, err
 	}
-	b, h, err := c.do(req)
-	if err != nil {
-		return nil, err
-	}
-	rd, err := charset.NewReader(bytes.NewReader(b), h.Get("Content-Type"))
-	if err != nil {
-		return nil, err
-	}
-	b, err = io.ReadAll(rd)
-	if err != nil {
-		return nil, err
-	}
-	return parseList(b, req.URL, s)
+	return p.recs(s), nil
 }
 
 func attr(n *html.Node, k string) string {
@@ -200,6 +179,10 @@ func parseList(b []byte, base *url.URL, s Site) ([]Rec, error) {
 	if err != nil {
 		return nil, err
 	}
+	return listDoc(doc, base, s), nil
+}
+
+func listDoc(doc *html.Node, base *url.URL, s Site) []Rec {
 	var out []Rec
 	seen := map[string]bool{}
 	var walk func(*html.Node)
@@ -215,7 +198,7 @@ func parseList(b []byte, base *url.URL, s Site) ([]Rec, error) {
 		}
 	}
 	walk(doc)
-	return out, nil
+	return out
 }
 
 func linkRec(n *html.Node, base *url.URL, s Site) (Rec, bool) {
@@ -229,9 +212,24 @@ func linkRec(n *html.Node, base *url.URL, s Site) (Rec, bool) {
 	if len([]rune(t)) < 8 || !s.All && !bidWord.MatchString(t) {
 		return Rec{}, false
 	}
-	u, err := base.Parse(strings.TrimSpace(attr(n, "href")))
+	h := strings.TrimSpace(attr(n, "href"))
+	loose := ""
+	if s.Loose && (h == "" || strings.HasPrefix(h, "#") || strings.HasPrefix(strings.ToLower(h), "javascript:")) {
+		h, loose = "", t
+		for p, i := n, 0; p != nil && i < 4 && h == ""; p, i = p.Parent, i+1 { // 有的网站把网址写在整行上
+			for _, k := range []string{"href", "data-href", "data-url"} {
+				if v := attr(p, k); v != "" && !strings.HasPrefix(v, "#") && !strings.HasPrefix(strings.ToLower(v), "javascript:") {
+					h, loose = v, ""
+				}
+			}
+		}
+	}
+	u, err := base.Parse(h)
 	if err != nil || u.Scheme != "http" && u.Scheme != "https" {
 		return Rec{}, false
+	}
+	if loose != "" { // 实在没有网址，就记下列表页，用标题区分
+		u.Fragment = fmt.Sprintf("zb%x", sha1.Sum([]byte(loose)))[:14]
 	}
 	date := ""
 	for p, i := n, 0; p != nil && i < 5 && date == ""; p, i = p.Parent, i+1 {
@@ -285,7 +283,7 @@ func linkRec(n *html.Node, base *url.URL, s Site) (Rec, bool) {
 		prov = "自选网站"
 	}
 	return Rec{ID: fmt.Sprintf("w%x", sha1.Sum([]byte(u.String()))), URL: u.String(), Title: t, Date: date, Biz: biz,
-		Group: g, Info: g, Prov: prov, Plat: s.Name, Src: s.Name, Sector: sectorOf(t), Owner: ownerOf("", t)}, true
+		Group: g, Info: g, Prov: prov, City: s.City, Plat: s.Name, Src: s.Name, Sector: sectorOf(t), Owner: ownerOf("", t)}, true
 }
 
 func titleGroup(t string) string {
@@ -388,23 +386,14 @@ func cleanHTML(h string) (string, error) {
 
 // pageDetail 从普通网页里找出正文：文字多、链接文字少的那一块。
 func (c *Crawler) pageDetail(r Rec) (*Detail, error) {
-	req, err := http.NewRequest("GET", r.URL, nil)
+	if strings.Contains(r.URL, "#zb") {
+		return nil, errors.New("这条公告在官网上没有单独的网址，请打开原网页查看")
+	}
+	p, err := c.fetchPage(r.URL)
 	if err != nil {
 		return nil, err
 	}
-	b, h, err := c.do(req)
-	if err != nil {
-		return nil, err
-	}
-	rd, err := charset.NewReader(bytes.NewReader(b), h.Get("Content-Type"))
-	if err != nil {
-		return nil, err
-	}
-	doc, err := html.Parse(rd)
-	if err != nil {
-		return nil, err
-	}
-	n := mainNode(doc)
+	n := mainNode(p.doc)
 	if n == nil {
 		return nil, errors.New("没有识别出正文，请打开原网页查看")
 	}

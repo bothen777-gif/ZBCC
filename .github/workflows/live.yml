@@ -1,0 +1,15 @@
+name: 真官网抽样试采
+on:
+  push: { branches: [live] }
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.24' }
+      - run: LIVE=200 go test -mod=vendor -timeout 25m -run TestLive -v . | grep -v PAGE

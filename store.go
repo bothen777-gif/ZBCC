@@ -19,6 +19,7 @@ type Rec struct {
 	Group  string `json:"group"`
 	Info   string `json:"info"`
 	Prov   string `json:"prov"`
+	City   string `json:"city,omitempty"`
 	Plat   string `json:"plat"`
 	Src    string `json:"src"`
 	Sector string `json:"sector"`
@@ -61,6 +62,7 @@ func openStore(path string) (*Store, error) {
 		if r.Owner == "" { // 旧版数据没有这一项
 			r.Owner = ownerOf(map[string]string{"央企招投标": "2", "国资委": "5"}[r.Src], r.Title)
 		}
+		fillRegion(r)
 		s.l = append(s.l, r)
 		s.index(r)
 	}
@@ -167,6 +169,7 @@ func (s *Store) Add(rs []Rec) (int, error) {
 		if r.ID == "" || s.m[r.ID] != nil || s.dup(&r) {
 			continue
 		}
+		fillRegion(&r)
 		s.m[r.ID] = &r
 		add = append(add, &r)
 	}
@@ -243,6 +246,7 @@ type Filter struct {
 	Group  []string `json:"group"`
 	Sector []string `json:"sector"`
 	Prov   []string `json:"prov"`
+	City   []string `json:"city"` // “省/市”，和 Prov 是“或”的关系
 	Q      string   `json:"q"`
 	Star   bool     `json:"star"`
 	Unread bool     `json:"unread"`
@@ -276,6 +280,8 @@ func (s *Store) List(f Filter) ListResult {
 	for _, n := range names {
 		res.Facets[n] = map[string]int{}
 	}
+	res.Facets["city"] = map[string]int{}
+	city := set(f.City)
 	words := strings.Fields(strings.ToLower(f.Q))
 next:
 	for _, r := range s.l {
@@ -293,7 +299,11 @@ next:
 		v := [5]string{r.Biz, r.Group, r.Sector, r.Prov, r.Owner}
 		miss, at := 0, 0
 		for i := range v {
-			if len(sel[i]) > 0 && !sel[i][v[i]] {
+			bad := len(sel[i]) > 0 && !sel[i][v[i]]
+			if i == 3 && len(city) > 0 { // 省和市可以混着选，符合一个就行
+				bad = !sel[i][v[i]] && !city[r.Prov+"/"+r.City]
+			}
+			if bad {
 				miss++
 				at = i
 			}
@@ -302,6 +312,9 @@ next:
 			for i := range v {
 				res.Facets[names[i]][v[i]]++
 			}
+			if r.City != "" {
+				res.Facets["city"][r.Prov+"/"+r.City]++
+			}
 			res.Days[r.Date]++
 			if res.Total >= f.Offset && (f.Limit <= 0 || len(res.Items) < f.Limit) {
 				res.Items = append(res.Items, *r)
@@ -309,6 +322,9 @@ next:
 			res.Total++
 		} else if miss == 1 {
 			res.Facets[names[at]][v[at]]++
+			if at == 3 && r.City != "" {
+				res.Facets["city"][r.Prov+"/"+r.City]++
+			}
 		}
 	}
 	return res

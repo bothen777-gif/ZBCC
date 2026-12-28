@@ -80,7 +80,7 @@ func (a *app) handler() http.Handler {
 				return
 			}
 			var raw json.RawMessage
-			if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&raw); err != nil {
+			if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 12<<20)).Decode(&raw); err != nil {
 				reply(w, nil, err)
 				return
 			}
@@ -94,7 +94,7 @@ func (a *app) handler() http.Handler {
 		for _, k := range []string{"1", "2", "6", "3", "4", "5"} {
 			src = append(src, KV{k, srcNames[k]})
 		}
-		return map[string]any{"version": version, "today": today(), "minDate": addDays(today(), -364), "biz": bizNames, "groups": groups, "provs": provinces, "srcs": src, "srcBiz": srcBiz, "sectors": sectorNames()}, nil
+		return map[string]any{"version": version, "today": today(), "minDate": addDays(today(), -364), "biz": bizNames, "groups": groups, "provs": provinces, "cities": gaz().cities, "srcs": src, "srcBiz": srcBiz, "sectors": sectorNames()}, nil
 	})
 	api("state", func([]byte) (any, error) {
 		lastPoll.Store(time.Now().Unix())
@@ -107,8 +107,9 @@ func (a *app) handler() http.Handler {
 		m := map[string]any{"count": a.st.Len(), "sites": ss, "captcha": a.c.capImg, "running": a.c.running}
 		if a.c.job != nil {
 			j := *a.c.job
-			m["left"] = len(j.Queue)
-			j.Queue = nil
+			m["left"], m["leftSites"], m["asks"] = len(j.Queue), len(j.Sites), len(j.Asks)
+			j.Queue, j.Sites = nil, nil
+			j.Asks = append([]Ask{}, j.Asks...)
 			j.Warns = append([]string{}, j.Warns...)
 			m["job"] = j
 		}
@@ -141,6 +142,47 @@ func (a *app) handler() http.Handler {
 		}
 		return ok, a.c.Resume()
 	})
+	api("prefs", func(b []byte) (any, error) { // 界面上的选择；每次启动端口不同，浏览器自带的存储留不住
+		f := filepath.Join(a.c.dir, "prefs.json")
+		if string(b) == "{}" {
+			if v, err := os.ReadFile(f); err == nil && json.Valid(v) {
+				return json.RawMessage(v), nil
+			}
+			return map[string]any{}, nil
+		}
+		return ok, os.WriteFile(f, b, 0o644)
+	})
+	api("act", func(b []byte) (any, error) { // 要验证码的官网：open 弹出网页，skip 跳过，skipall 都跳过
+		var p struct{ Act string }
+		if err := json.Unmarshal(b, &p); err != nil {
+			return nil, err
+		}
+		a.c.Act(p.Act)
+		return ok, nil
+	})
+	api("openpage", func(b []byte) (any, error) {
+		var p struct{ ID string }
+		if err := json.Unmarshal(b, &p); err != nil {
+			return nil, err
+		}
+		_, err := a.c.OpenPage(p.ID)
+		return ok, err
+	})
+	api("grab", func(b []byte) (any, error) {
+		var p struct{ ID, URL, HTML string }
+		if err := json.Unmarshal(b, &p); err != nil {
+			return nil, err
+		}
+		return a.c.Grab(p.ID, p.URL, p.HTML)
+	})
+	api("pageclosed", func(b []byte) (any, error) {
+		var p struct{ N int }
+		if err := json.Unmarshal(b, &p); err != nil {
+			return nil, err
+		}
+		pageClosed(p.N)
+		return ok, nil
+	})
 	api("license", func([]byte) (any, error) { return a.lic.Status(), nil })
 	api("activate", func(b []byte) (any, error) {
 		var p struct{ Code string }
@@ -162,9 +204,14 @@ func (a *app) handler() http.Handler {
 		var p struct {
 			Code    string
 			Refresh bool
+			Skip    bool
 		}
 		if err := json.Unmarshal(b, &p); err != nil {
 			return nil, err
+		}
+		if p.Skip {
+			a.c.SkipCaptcha()
+			return ok, nil
 		}
 		if p.Refresh {
 			return ok, a.c.RefreshCaptcha()
@@ -211,7 +258,7 @@ func (a *app) handler() http.Handler {
 	api("catalog", func([]byte) (any, error) {
 		a.c.mu.Lock()
 		defer a.c.mu.Unlock()
-		return a.c.cat, nil
+		return map[string]any{"sites": a.c.all}, nil
 	})
 	api("updatecatalog", func([]byte) (any, error) {
 		m, err := a.c.UpdateCatalog()
@@ -274,6 +321,10 @@ func (a *app) handler() http.Handler {
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "--browse" {
+		browse()
+		return
+	}
 	if !firstInstance() {
 		return
 	}
@@ -295,7 +346,9 @@ func main() {
 	if err != nil {
 		fatal("启动失败：" + err.Error())
 	}
+	a.c.api, a.c.tok = "http://"+ln.Addr().String(), a.tok
 	go http.Serve(ln, a.handler())
 	runWindow("http://"+ln.Addr().String()+"/?t="+a.tok, dir)
 	a.c.Pause()
+	a.c.closePage()
 }
