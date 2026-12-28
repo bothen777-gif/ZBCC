@@ -19,7 +19,7 @@ import (
 )
 
 const appName = "招标信息采集器"
-const version = "1.3.1"
+const version = "1.3.2"
 
 //go:embed ui/wechat.png
 var wechatPNG []byte
@@ -94,7 +94,7 @@ func (a *app) handler() http.Handler {
 		for _, k := range []string{"1", "2", "6", "3", "4", "5"} {
 			src = append(src, KV{k, srcNames[k]})
 		}
-		return map[string]any{"version": version, "today": today(), "minDate": addDays(today(), -364), "biz": bizNames, "groups": groups, "provs": provinces, "cities": gaz().cities, "srcs": src, "srcBiz": srcBiz, "sectors": sectorNames()}, nil
+		return map[string]any{"version": version, "today": today(), "minDate": addDays(today(), -364), "biz": bizNames, "works": workNames, "groups": groups, "provs": provinces, "cities": gaz().cities, "srcs": src, "srcBiz": srcBiz, "sectors": sectorNames()}, nil
 	})
 	api("state", func([]byte) (any, error) {
 		lastPoll.Store(time.Now().Unix())

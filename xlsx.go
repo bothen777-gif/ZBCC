@@ -74,7 +74,8 @@ func writeXlsx(path string, rs []Rec) (err error) {
 	}
 	row(1, [9]int{1, 1, 1, 1, 1, 1, 1, 1, 1}, [9]string{"发布日期", "标题", "业务类型", "行业", "信息类型", "地区", "来源平台", "数据来源", "网址"})
 	for i, r := range rs {
-		row(i+2, [9]int{1: 3}, [9]string{r.Date, r.Title, r.Biz, r.Sector, r.Group, r.Prov, r.Plat, r.Src, r.URL})
+		cat, _ := r.cats()
+		row(i+2, [9]int{1: 3}, [9]string{r.Date, r.Title, cat, r.Sector, r.Group, r.Prov, r.Plat, r.Src, r.URL})
 	}
 	fmt.Fprintf(w, `</sheetData><autoFilter ref="A1:I%d"/></worksheet>`, len(rs)+1)
 	if err = w.Flush(); err != nil {

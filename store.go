@@ -16,6 +16,7 @@ type Rec struct {
 	Title  string `json:"title"`
 	Date   string `json:"date"`
 	Biz    string `json:"biz"`
+	Work   string `json:"work,omitempty"` // 工程类型，按标题判断
 	Group  string `json:"group"`
 	Info   string `json:"info"`
 	Prov   string `json:"prov"`
@@ -63,6 +64,7 @@ func openStore(path string) (*Store, error) {
 			r.Owner = ownerOf(map[string]string{"央企招投标": "2", "国资委": "5"}[r.Src], r.Title)
 		}
 		fillRegion(r)
+		r.Work = workOf(r.Title, r.Biz == "工程建设")
 		s.l = append(s.l, r)
 		s.index(r)
 	}
@@ -170,6 +172,7 @@ func (s *Store) Add(rs []Rec) (int, error) {
 			continue
 		}
 		fillRegion(&r)
+		r.Work = workOf(r.Title, r.Biz == "工程建设")
 		s.m[r.ID] = &r
 		add = append(add, &r)
 	}
@@ -296,10 +299,14 @@ next:
 				}
 			}
 		}
-		v := [5]string{r.Biz, r.Group, r.Sector, r.Prov, r.Owner}
+		b1, b2 := r.cats()
+		v := [5]string{b1, r.Group, r.Sector, r.Prov, r.Owner}
 		miss, at := 0, 0
 		for i := range v {
 			bad := len(sel[i]) > 0 && !sel[i][v[i]]
+			if i == 0 && bad {
+				bad = b2 == "" || !sel[0][b2]
+			}
 			if i == 3 && len(city) > 0 { // 省和市可以混着选，符合一个就行
 				bad = !sel[i][v[i]] && !city[r.Prov+"/"+r.City]
 			}
@@ -312,6 +319,9 @@ next:
 			for i := range v {
 				res.Facets[names[i]][v[i]]++
 			}
+			if b2 != "" {
+				res.Facets["biz"][b2]++
+			}
 			if r.City != "" {
 				res.Facets["city"][r.Prov+"/"+r.City]++
 			}
@@ -322,6 +332,9 @@ next:
 			res.Total++
 		} else if miss == 1 {
 			res.Facets[names[at]][v[at]]++
+			if at == 0 && b2 != "" {
+				res.Facets["biz"][b2]++
+			}
 			if at == 3 && r.City != "" {
 				res.Facets["city"][r.Prov+"/"+r.City]++
 			}

@@ -131,6 +131,7 @@ type Params struct {
 	To     string   `json:"to"`
 	Srcs   []string `json:"srcs"`
 	Biz    []string `json:"biz"`
+	Works  []string `json:"works"` // 工程建设里要哪几类
 	Groups []string `json:"groups"`
 	Provs  []string `json:"provs"`
 	Cities []string `json:"cities"` // “省/市”；省和市都不选就是全国
@@ -254,6 +255,11 @@ func (c *Crawler) save() { // 需持锁
 func (c *Crawler) buildQueue(p Params) []Unit {
 	var q []Unit
 	bz, gp := set(p.Biz), set(p.Groups)
+	for _, w := range p.Works[:min(len(p.Works), len(workNames))] {
+		if len(bz) > 0 && (w == "工程施工" || w == "勘察设计" || w == "工程监理" || w == "设计施工总承包") {
+			bz["02"] = true // 工程类项目也常走政府采购，一起查，收的时候只留所选的类
+		}
+	}
 	for _, src := range p.Srcs {
 		for _, b := range srcBiz[src] {
 			if len(bz) > 0 && !bz[b] {
@@ -743,7 +749,7 @@ func (c *Crawler) loop(stop, wake chan struct{}) {
 								recs[i].City = u.CityName
 							}
 						}
-						recs = reg.inRegion(recs)
+						recs = reg.inCats(reg.inRegion(recs))
 						pages = min(r.Data.Pages, siteCap/20)
 						more = u.Page < pages && len(r.Data.Records) > 0
 						if r.Data.Total >= siteCap && !u.NoSplit && u.Page == 1 {

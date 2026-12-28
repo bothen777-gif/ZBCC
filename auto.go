@@ -282,7 +282,7 @@ func (c *Crawler) runSite(stop chan struct{}, s Site, p Params) (seen, added int
 		return c.wait(stop, time.Duration(d*(0.8+0.6*rand.Float64())*float64(c.unitDur)))
 	}
 	save := func(rs []Rec) error {
-		rs = p.inRegion(rs)
+		rs = p.inCats(p.inRegion(rs))
 		n, e := c.st.Add(rs)
 		seen += len(rs)
 		added += n

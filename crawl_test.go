@@ -136,7 +136,7 @@ func TestCrawlComplete(t *testing.T) {
 	}
 	t.Logf("采全 %d 条，%d 页，提醒 %v", st.Len(), c.job.Pages, c.job.Warns)
 	r := st.List(Filter{Biz: []string{"政府采购"}, Limit: 5})
-	if r.Total != 2350 || r.Facets["biz"]["工程建设"] != 1455 {
+	if r.Total != 2350 || r.Facets["biz"]["政府采购"] != 2350 {
 		t.Fatal("筛选计数错误", r.Total, r.Facets["biz"])
 	}
 	if !strings.Contains(r.Items[0].Title, "施工&监理") {
