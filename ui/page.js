@@ -25,16 +25,18 @@
       if (a.disabled || /disabled|dis\b/.test(a.className + ' ' + (a.parentNode && a.parentNode.className)) || !a.getClientRects().length) continue; return a;
     } return null;
   }
+  const keep = (v) => { try { v ? sessionStorage.setItem('zbAuto', JSON.stringify(v)) : sessionStorage.removeItem('zbAuto'); } catch (e) { } };
+  const kept = () => { try { const v = JSON.parse(sessionStorage.getItem('zbAuto')); sessionStorage.removeItem('zbAuto'); return v && Date.now() - v.t < 60000 ? v : null; } catch (e) { return null; } };
   async function turn() {
     auto = !auto; bAuto.textContent = auto ? '停止翻页' : '自动翻页'; let r = auto && await grab(true);
     while (auto) {
       if (!r || !r.found) { say('没有认出公告，先停下。如果又要验证码，请输入后再点“自动翻页”'); break; }
       if (r.done) { say(`已经翻到所选时间之前，共收 ${total} 条。可以点“完成”`); break; }
       const n = next(); if (!n) { say(`没有下一页了，共收 ${total} 条。可以点“完成”`); break; }
-      const old = sig(); await wait(3500 + Math.random() * 3000); if (!auto) break; n.click();
+      const old = sig(); await wait(3500 + Math.random() * 3000); if (!auto) break; keep({ t: Date.now(), total }); n.click(); // 整页刷新的网站，刷新后接着翻
       let i = 0; while (auto && i++ < 60 && sig() === old) await wait(300);
-      if (sig() === old) { say('页面没有变化，先停下。如果弹出了验证码，请输入后再点“自动翻页”'); break; }
-      await wait(600); r = await grab(true);
+      if (sig() === old) { keep(); say('页面没有变化，先停下。如果弹出了验证码，请输入后再点“自动翻页”'); break; }
+      keep(); await wait(600); r = await grab(true);
     } auto = false; bAuto.textContent = '自动翻页';
   }
   function build() {
@@ -45,7 +47,8 @@
     const n = document.createElement('b'); n.textContent = NAME; st(n, { marginRight: '14px', flex: 'none' });
     msg = document.createElement('span'); st(msg, { flex: '1', minWidth: '0' });
     bar.append(n, msg, b('采集本页', () => grab(true)), bAuto = b('自动翻页', turn), b('完成', () => window.__zbDone(), true));
-    document.body.append(bar); document.body.style.paddingBottom = '64px'; grab();
+    document.body.append(bar); document.body.style.paddingBottom = '64px';
+    const k = kept(); if (k) { total = k.total; setTimeout(turn, 800); } else grab();
     let t; new MutationObserver(() => { clearTimeout(t); t = setTimeout(() => { if (!auto && sig() !== last) grab(); }, 1200); }).observe(document.documentElement, { childList: true, subtree: true });
   }
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', build) : build();
