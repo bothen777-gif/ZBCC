@@ -21,7 +21,11 @@ jobs:
           Start-Process $f.FullName '/S' -Wait
           $d = "$env:LOCALAPPDATA\Programs\ZhaobiaoCaiji"; $e = "$d\ZhaobiaoCaiji.exe"
           if (!(Test-Path $e)) { throw '没有装上' }
-          $l = Get-ChildItem ([Environment]::GetFolderPath('Desktop')) -Filter '*.lnk' | ForEach-Object { (New-Object -ComObject WScript.Shell).CreateShortcut($_.FullName) } | Where-Object TargetPath -eq $e
+          $k = Get-ChildItem ([Environment]::GetFolderPath('Desktop')) -Filter '*.lnk' | Where-Object Name -like '*采集器*'
+          if (!$k) { throw '桌面没有快捷方式' }
+          Copy-Item -LiteralPath $k.FullName "$pwd\t.lnk"   # 英文系统下脚本接口读不了中文文件名
+          $l = (New-Object -ComObject WScript.Shell).CreateShortcut("$pwd\t.lnk")
+          if ($l.TargetPath -ne $e) { throw "快捷方式指向不对：$($l.TargetPath)" }
           Write-Host '快捷方式图标' $l.IconLocation
           Add-Type -AssemblyName System.Drawing
           foreach ($x in $l.IconLocation.Split(',')[0], $e) {
