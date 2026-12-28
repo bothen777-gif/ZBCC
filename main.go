@@ -19,7 +19,7 @@ import (
 )
 
 const appName = "招标信息采集器"
-const version = "1.3.3"
+const version = "1.3.4"
 
 //go:embed ui/wechat.png
 var wechatPNG []byte

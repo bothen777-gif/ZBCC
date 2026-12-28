@@ -30,7 +30,7 @@ for ($i = 0; $i -lt 120 -and !$bar; $i++) {
 if (!$bar) { throw "弹出网页没有工具栏，窗口：$($w.MainWindowTitle)" }
 Write-Host '弹出网页' $w.MainWindowTitle '|' $bar
 $w.CloseMainWindow() | Out-Null; if (!$w.WaitForExit(15000)) { throw '弹出的网页关不掉' }
-Click '注册'; Write-Host (Find '现在免费使用*').Current.Name; Click '关闭'
+Click '注册'; Write-Host (Find '现在免费使用*').Current.Name; Write-Host (Find '本软件支持任何形式的修改和定制*').Current.Name (Find '13370927857').Current.Name; Click '关闭'
 (Get-Process ZhaobiaoCaiji | Where-Object MainWindowHandle -ne 0).CloseMainWindow() | Out-Null
 Start-Sleep 5
 if (Get-Process ZhaobiaoCaiji -ErrorAction SilentlyContinue) { throw '关窗后没有退出' }

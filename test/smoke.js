@@ -26,7 +26,7 @@ const fs = require('fs'), [, , port, dir, full] = process.argv, wait = (ms) => n
   fs.writeFileSync(`${dir}/5-page.png`, Buffer.from((await s2('Page.captureScreenshot')).data, 'base64'));
   await e2("[...document.querySelectorAll('#zb-bar button')].pop().click()"); await wait(1500); if ((await (await fetch(`http://127.0.0.1:${port}/json`)).json()).some((x) => x.url.includes('ahsz.gov.cn'))) throw Error('点完成后没有关窗');
   await until("+nN.textContent>0"); await ev("nList.click();pill.hidden||pill.click()"); await until("!!document.querySelector('.row')"); await shot('6-got');
-  await ev("bReg.click()"); await until("dLic.open"); await wait(300); await shot('4-reg'); console.log(await ev("lP.textContent"), /^([A-Z2-9]{4}-){3}[A-Z2-9]{4}$/.test(await ev("lM.value")));
+  await ev("bReg.click()"); await until("dLic.open"); await wait(300); await shot('4-reg'); console.log(await ev("document.querySelector('.cust').innerText")); console.log(await ev("lP.textContent"), /^([A-Z2-9]{4}-){3}[A-Z2-9]{4}$/.test(await ev("lM.value")));
   await ev("lI.value='abc';lF.requestSubmit()"); await until("lE.textContent.includes('不对')"); await ev("dLic.close()");
   if (errs.length) throw Error(errs.join('\n')); console.log('SMOKE OK'); await Promise.race([send('Page.close'), wait(1500)]); process.exit(0);
 })().catch((e) => { console.error('SMOKE FAIL', e.message); process.exit(1); });
