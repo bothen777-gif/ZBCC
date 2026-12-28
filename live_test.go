@@ -7,6 +7,7 @@ import (
 	"math/rand"
 	"os"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -56,7 +57,20 @@ func TestLive(t *testing.T) {
 				} else if len(cols) > 0 {
 					r = "有栏目，近两月无公告"
 				}
-				cnt[r]++
+				if r == "没有栏目" {
+					if h, e := c.fetchPage(s.URL); e == nil {
+						a, b, m := h.links()
+						r += " 首页" + strconv.Itoa(len(h.raw)) + "字 " + strconv.Itoa(len(a)) + "/" + strconv.Itoa(len(b)) + "/" + strconv.Itoa(len(m))
+						if len(h.raw) < 2500 {
+							r += " " + strings.Join(strings.Fields(string(h.raw)), " ")
+						} else {
+							r += " " + strings.Join(append(a, m...), " ")
+						}
+					}
+				} else if r == "打不开" {
+					r += err.Error()
+				}
+				cnt[strings.Fields(r)[0]]++
 				t.Logf("%s | %d 条 | %s | %s | %v | %.0fs", r, seen, s.Name, s.URL, cols, time.Since(b).Seconds())
 				mu.Unlock()
 			}

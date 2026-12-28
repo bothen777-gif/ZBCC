@@ -45,7 +45,7 @@ func (c *Crawler) fetchPage(u string) (*page, error) {
 		req.Header.Set("Accept", "text/html,application/xhtml+xml,*/*;q=0.8")
 		r, err := c.hs.Do(req)
 		if err != nil {
-			return nil, errors.New("打不开")
+			return nil, errors.New("打不开：" + err.Error())
 		}
 		b, err := io.ReadAll(io.LimitReader(r.Body, 4<<20))
 		r.Body.Close()
@@ -85,11 +85,12 @@ func (c *Crawler) fetchPage(u string) (*page, error) {
 
 var strongCol = regexp.MustCompile(`招标|招投标|投标|采购|公共资源|交易公告|交易信息|比选|询价`)
 var weakCol = regexp.MustCompile(`^(?:最新|政务|政府|部门|本局)?(?:通知|公示|通告|公告)(?:公告|公示|通告|通知|栏)?$`)
+var midCol = regexp.MustCompile(`^(?:政务|政府|区务|县务|市务)?(?:信息)?公开$|主动公开|重点领域|财政信息|公示公告|政务信息`)
 var notCol = regexp.MustCompile(`法规|政策|卖场|指南|办事|登录|系统|中介|解读|目录|投诉|专家|下载|培训|商城|规划`)
-var newsWord = regexp.MustCompile(`会议|召开|培训|通报|讲话|解读|办法|条例|规定|制度|指南|工作方案|动态|领导小组|部署|调研|推进会|一图读懂|的意见|专家库|警示|处罚`)
+var newsWord = regexp.MustCompile(`会议|召开|培训|通报|讲话|解读|办法|条例|规定|制度|指南|工作方案|动态|领导小组|公务员|选调|招聘|人大代表|部署|调研|推进会|一图读懂|的意见|专家库|警示|处罚`)
 
 // links 找出像招标栏目的链接，招标采购类在前，通知公告类在后。
-func (p *page) links() (strong, weak []string) {
+func (p *page) links() (strong, weak, mid []string) {
 	seen := map[string]bool{}
 	var walk func(*html.Node)
 	walk = func(n *html.Node) {
@@ -99,8 +100,8 @@ func (p *page) links() (strong, weak []string) {
 				t = strings.TrimSpace(attr(n, "title"))
 			}
 			if l := len([]rune(t)); l >= 2 && l <= 14 && !notCol.MatchString(t) {
-				s, w := strongCol.MatchString(t), weakCol.MatchString(t)
-				if s || w {
+				s, w, m := strongCol.MatchString(t), weakCol.MatchString(t), midCol.MatchString(t)
+				if s || w || m {
 					if u, err := p.url.Parse(strings.TrimSpace(attr(n, "href"))); err == nil && sameSite(u, p.url) {
 						u.Fragment = ""
 						k := u.String()
@@ -108,6 +109,8 @@ func (p *page) links() (strong, weak []string) {
 							seen[k] = true
 							if s {
 								strong = append(strong, k)
+							} else if m {
+								mid = append(mid, k)
 							} else {
 								weak = append(weak, k)
 							}
@@ -192,7 +195,7 @@ func (p *page) recs(s Site) []Rec {
 	return k
 }
 
-// discover 从首页找招标栏目，最多看 10 个页面。
+// discover 从首页找招标栏目，最多看 14 个页面。
 func (c *Crawler) discover(s Site, pause func() bool) ([]string, error) {
 	c.mu.Lock()
 	k, ok := c.cols[s.ID]
@@ -204,11 +207,11 @@ func (c *Crawler) discover(s Site, pause func() bool) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	strong, weak := home.links()
+	strong, weak, mid := home.links()
 	seen := map[string]bool{home.url.String(): true}
 	var out []string
-	visit := func(q []string, limit int) bool {
-		for i := 0; i < len(q) && i < limit && len(out) < 8 && len(seen) < 11; i++ {
+	visit := func(q []string, limit int, deep bool) bool {
+		for i := 0; i < len(q) && i < limit && len(out) < 8 && len(seen) < 14; i++ {
 			if seen[q[i]] {
 				continue
 			}
@@ -224,7 +227,10 @@ func (c *Crawler) discover(s Site, pause func() bool) ([]string, error) {
 				out = append(out, q[i])
 				continue
 			}
-			sub, _ := p.links() // 中转页，再往下找一层
+			sub, sw, _ := p.links() // 中转页，再往下找一层
+			if len(sub) == 0 && deep {
+				sub = sw
+			}
 			for _, x := range sub {
 				if !seen[x] && len(q) < 16 {
 					q = append(q, x)
@@ -233,10 +239,13 @@ func (c *Crawler) discover(s Site, pause func() bool) ([]string, error) {
 		}
 		return true
 	}
-	if !visit(strong, 16) {
+	if !visit(strong, 16, false) {
 		return nil, errStopped
 	}
-	if len(out) < 3 && !visit(weak, 3) {
+	if len(out) < 3 && !visit(weak, 3, false) {
+		return nil, errStopped
+	}
+	if len(out) == 0 && !visit(mid, 6, true) { // 首页上没有，去“政务公开”里找
 		return nil, errStopped
 	}
 	c.mu.Lock()

@@ -209,6 +209,9 @@ func linkRec(n *html.Node, base *url.URL, s Site) (Rec, bool) {
 	if a := strings.TrimSpace(attr(n, "title")); a != "" && strings.HasPrefix(t, a) {
 		t = a
 	}
+	if i := strings.Index(t, `">`); i > 0 { // 网页写坏了的标题
+		t = t[:i]
+	}
 	if len([]rune(t)) < 8 || !s.All && !bidWord.MatchString(t) {
 		return Rec{}, false
 	}
