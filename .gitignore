@@ -1,3 +1,5 @@
 *.exe
 !download/*.exe
 build/win7/
+*私钥*
+*注册码生成器*

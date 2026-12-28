@@ -19,9 +19,9 @@ import (
 )
 
 // 前三个月免费，之后凭注册码使用，离线验证。这里只有公钥，只能验证注册码；签发要用作者自己保管的私钥。
-// 注册码格式与“施工横道图”相同，作者用同一个生成器签发；两个软件算出的机器码不同，注册码不能混用。
+// 第一把是本软件专用的；第二把与“施工横道图”共用，以前发出去的注册码继续有效。
 // 终身码只有签名（64 字节）；按年的码前面多 3 个字节：版本 2 + 到期日（1970 年起第几天，当天还能用）。
-const licensePublicKey = "kxpIotbjukKrzfKUlpSf96nPMTnnZf3ifyEp3fV8JH0"
+const licensePublicKey = "tT33ISbaj7kFm0VVbFjnjxSS52Z39Y5RrAMi7eydIXI kxpIotbjukKrzfKUlpSf96nPMTnnZf3ifyEp3fV8JH0"
 
 const forever = math.MaxInt32
 
@@ -51,8 +51,17 @@ func freeEnd(day int) int {
 
 var notCode = regexp.MustCompile(`[^A-Za-z0-9_-]`)
 
-// readCode 返回最后能用的一天；0 表示注册码不对。
+// readCode 返回最后能用的一天；0 表示注册码不对。pub 可以有几把公钥，用空格隔开。
 func readCode(machine, code, pub string) int {
+	for _, p := range strings.Fields(pub) {
+		if d := readCode1(machine, code, p); d != 0 {
+			return d
+		}
+	}
+	return 0
+}
+
+func readCode1(machine, code, pub string) int {
 	b, err := base64.RawURLEncoding.DecodeString(notCode.ReplaceAllString(code, ""))
 	k, err2 := base64.RawURLEncoding.DecodeString(pub)
 	if err != nil || err2 != nil || len(k) != ed25519.PublicKeySize {
