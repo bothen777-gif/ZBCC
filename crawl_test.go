@@ -271,7 +271,7 @@ func TestCatalog(t *testing.T) {
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.job.State != "done" || st.Len() != 230 || calls != 4 || len(c.job.Warns) != 1 || !c.checks["a"].OK || c.checks["b"].OK {
-		t.Fatal(c.job.State, st.Len(), calls, c.job.Warns, c.checks)
+	if c.job.State != "done" || st.Len() != 230 || calls != 4 || len(c.job.Warns) != 0 {
+		t.Fatal(c.job.State, st.Len(), calls, c.job.Warns)
 	}
 }

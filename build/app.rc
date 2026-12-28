@@ -2,8 +2,8 @@
 1 ICON "app.ico"
 1 24 "app.manifest"
 1 VERSIONINFO
-FILEVERSION 1,2,1,0
-PRODUCTVERSION 1,2,1,0
+FILEVERSION 1,2,2,0
+PRODUCTVERSION 1,2,2,0
 BEGIN
  BLOCK "StringFileInfo"
  BEGIN
@@ -11,8 +11,8 @@ BEGIN
   BEGIN
    VALUE "FileDescription", "招标信息采集器"
    VALUE "ProductName", "招标信息采集器"
-   VALUE "FileVersion", "1.2.1"
-   VALUE "ProductVersion", "1.2.1"
+   VALUE "FileVersion", "1.2.2"
+   VALUE "ProductVersion", "1.2.2"
   END
  END
  BLOCK "VarFileInfo"

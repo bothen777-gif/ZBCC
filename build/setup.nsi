@@ -6,9 +6,9 @@ Unicode true
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\ZhaobiaoCaiji"
 Name "${APP}"
 !ifdef WIN7
-OutFile "ZhaobiaoCaiji-Setup-Win7-1.2.1.exe"
+OutFile "ZhaobiaoCaiji-Setup-Win7-1.2.2.exe"
 !else
-OutFile "ZhaobiaoCaiji-Setup-1.2.1.exe"
+OutFile "ZhaobiaoCaiji-Setup-1.2.2.exe"
 !endif
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\ZhaobiaoCaiji"
@@ -23,10 +23,10 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE SimpChinese
-VIProductVersion 1.1.2.1
+VIProductVersion 1.1.2.2
 VIAddVersionKey /LANG=2052 ProductName "${APP}"
 VIAddVersionKey /LANG=2052 FileDescription "${APP} 安装程序"
-VIAddVersionKey /LANG=2052 FileVersion 1.2.1
+VIAddVersionKey /LANG=2052 FileVersion 1.2.2
 VIAddVersionKey /LANG=2052 LegalCopyright ""
 Function .onInit
  ${IfNot} ${RunningX64}
@@ -78,7 +78,7 @@ Section
  CreateShortcut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\ZhaobiaoCaiji.exe"
  CreateShortcut "$DESKTOP\${APP}.lnk" "$INSTDIR\ZhaobiaoCaiji.exe"
  WriteRegStr HKCU "${KEY}" DisplayName "${APP}"
- WriteRegStr HKCU "${KEY}" DisplayVersion 1.2.1
+ WriteRegStr HKCU "${KEY}" DisplayVersion 1.2.2
  WriteRegStr HKCU "${KEY}" DisplayIcon "$INSTDIR\ZhaobiaoCaiji.exe"
  WriteRegStr HKCU "${KEY}" InstallLocation "$INSTDIR"
  WriteRegStr HKCU "${KEY}" UninstallString '"$INSTDIR\uninstall.exe"'

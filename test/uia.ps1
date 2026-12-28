@@ -16,7 +16,7 @@ function Find($name, $sec = 40) {
 }
 function Click($name) { (Find $name).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep 1 }
 Write-Host '首页' (Find '还没有招标信息').Current.Name
-Click '官网目录'; Write-Host (Find '目录第*').Current.Name; Click '取消'
+Click '官网目录'; Write-Host (Find '共 * 个网站*').Current.Name; Click '取消'
 Click '注册'; Write-Host (Find '现在免费使用*').Current.Name; Click '关闭'
 (Get-Process ZhaobiaoCaiji | Where-Object MainWindowHandle -ne 0).CloseMainWindow() | Out-Null
 Start-Sleep 5

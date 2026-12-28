@@ -24,13 +24,6 @@ type Catalog struct {
 	Sites   []Site `json:"sites"`
 }
 
-// Check 是在本机实际检测或采集得到的结果。
-type Check struct {
-	OK   bool   `json:"ok"`
-	Msg  string `json:"msg"`
-	Time string `json:"time"`
-}
-
 func parseCatalog(b []byte) (*Catalog, error) {
 	var c Catalog
 	if err := json.Unmarshal(b, &c); err != nil {
@@ -64,10 +57,6 @@ func (c *Crawler) loadCatalog() {
 			c.cat = n
 		}
 	}
-	c.checks = map[string]Check{}
-	if b, err := os.ReadFile(c.dir + "/checks.json"); err == nil {
-		json.Unmarshal(b, &c.checks)
-	}
 }
 
 // UpdateCatalog 从软件的公开仓库取更新的目录，不用重装就能多出新网站。
@@ -91,15 +80,6 @@ func (c *Crawler) UpdateCatalog() (string, error) {
 		return "", err
 	}
 	return fmt.Sprintf("目录已更新，增加 %d 个网站", max(d, 0)), nil
-}
-
-func (c *Crawler) mark(id string, err error) { // 需持锁
-	k := Check{OK: err == nil, Msg: "正常", Time: time.Now().Format("01-02 15:04")}
-	if err != nil {
-		k.Msg = err.Error()
-	}
-	c.checks[id] = k
-	writeFile(c.dir+"/checks.json", c.checks)
 }
 
 // TestSite 试读一页，返回识别到的条目。
@@ -252,31 +232,4 @@ func titleKey(t string) string {
 		return ""
 	}
 	return t
-}
-
-// CheckSites 在后台逐个试读，结果写进检测记录。
-func (c *Crawler) CheckSites(ids []string) error {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.testing > 0 {
-		return errors.New("正在检测，请稍等")
-	}
-	var ss []Site
-	for _, id := range ids {
-		if s := c.site(id); s.URL != "" {
-			ss = append(ss, s)
-		}
-	}
-	c.testing = len(ss)
-	go func() {
-		for _, s := range ss {
-			_, err := c.TestSite(s)
-			c.mu.Lock()
-			c.mark(s.ID, err)
-			c.testing--
-			c.mu.Unlock()
-			time.Sleep(c.unitDur)
-		}
-	}()
-	return nil
 }

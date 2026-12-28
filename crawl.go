@@ -178,8 +178,6 @@ type Crawler struct {
 	pass    string
 	sites   []Site
 	cat     *Catalog
-	checks  map[string]Check
-	testing int
 	cities  map[string][]KV
 	plats   []KV
 	areaOK  bool
@@ -671,14 +669,7 @@ func (c *Crawler) loop(stop, wake chan struct{}) {
 			recs, more, err = c.crawlSite(u)
 			var se *statusErr
 			stopSite := errors.Is(err, errCaptcha) || errors.As(err, &se) && (se.code == 403 || se.code == 412 || se.code == 418 || se.code == 429)
-			if err == nil && u.Page == 1 || stopSite || err != nil && (fails >= 2 || errors.Is(err, errNoList)) {
-				e := err
-				if !c.set(stop, func(j *Job) { c.mark(u.Site, e) }) {
-					return
-				}
-			}
 			if stopSite { // 网站明确不让采：这个网站剩下的全部跳过，不硬试
-				w := c.label(u) + "：" + err.Error() + "，已停采这个网站"
 				if !c.set(stop, func(j *Job) {
 					k := j.Queue[:0]
 					for _, x := range j.Queue {
@@ -687,7 +678,6 @@ func (c *Crawler) loop(stop, wake chan struct{}) {
 						}
 					}
 					j.Queue = k
-					j.Warns = append(j.Warns, w)
 					c.save()
 				}) {
 					return
@@ -746,9 +736,13 @@ func (c *Crawler) loop(stop, wake chan struct{}) {
 		if err != nil {
 			fails++
 			var se *statusErr
-			if u.Site != "" && (fails >= 3 || errors.Is(err, errNoList)) {
-				// 单个自选网站失败不影响其他任务
-				warn, err = c.label(u)+"："+err.Error()+"，已跳过", nil
+			if u.Site != "" && (fails >= 2 || errors.Is(err, errNoList)) {
+				err = nil // 跑不通的官网直接跳过，不打扰用户
+			} else if u.Site != "" {
+				if !c.wait(stop, 5*c.unitDur) {
+					return
+				}
+				continue
 			} else if errors.As(err, &se) && (se.code == 403 || se.code == 412) && u.Site == "" {
 				c.halt(stop, err.Error()+"。请过一会儿再点“继续”；开着 VPN 的话先关掉试试")
 				return

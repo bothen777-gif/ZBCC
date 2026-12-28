@@ -19,7 +19,7 @@ import (
 )
 
 const appName = "招标信息采集器"
-const version = "1.2.1"
+const version = "1.2.2"
 
 //go:embed ui/wechat.png
 var wechatPNG []byte
@@ -104,12 +104,7 @@ func (a *app) handler() http.Handler {
 		if ss == nil {
 			ss = []Site{}
 		}
-		m := map[string]any{"checks": a.c.checks, "catalogVersion": a.c.cat.Version, "testing": a.c.testing, "count": a.st.Len(), "sites": ss, "captcha": a.c.capImg, "running": a.c.running}
-		ck := map[string]Check{}
-		for k, v := range a.c.checks {
-			ck[k] = v
-		}
-		m["checks"] = ck
+		m := map[string]any{"count": a.st.Len(), "sites": ss, "captcha": a.c.capImg, "running": a.c.running}
 		if a.c.job != nil {
 			j := *a.c.job
 			m["left"] = len(j.Queue)
@@ -221,13 +216,6 @@ func (a *app) handler() http.Handler {
 	api("updatecatalog", func([]byte) (any, error) {
 		m, err := a.c.UpdateCatalog()
 		return map[string]string{"msg": m}, err
-	})
-	api("check", func(b []byte) (any, error) {
-		var p struct{ IDs []string }
-		if err := json.Unmarshal(b, &p); err != nil {
-			return nil, err
-		}
-		return ok, a.c.CheckSites(p.IDs)
 	})
 	api("testsite", func(b []byte) (any, error) {
 		var s Site

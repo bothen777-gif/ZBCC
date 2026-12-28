@@ -4,9 +4,9 @@
 
 Windows 桌面软件：按发布时间和招标分类，慢速采集全国公共资源交易平台和各地政府官网上的招标信息，一条一条列在主界面，勾选哪个分类就只看哪一类。
 
-**[下载安装包](https://github.com/bothen777-gif/zhaobiao-caiji/raw/main/download/ZhaobiaoCaiji-Setup-1.2.1.exe)**（Windows 10/11 64 位）
+**[下载安装包](https://github.com/bothen777-gif/zhaobiao-caiji/raw/main/download/ZhaobiaoCaiji-Setup-1.2.2.exe)**（Windows 10/11 64 位）
 
-**[下载 Win7 版](https://github.com/bothen777-gif/zhaobiao-caiji/raw/main/download/ZhaobiaoCaiji-Setup-Win7-1.2.1.exe)**（Windows 7 SP1 64 位，约 70 MB，自带浏览器内核）
+**[下载 Win7 版](https://github.com/bothen777-gif/zhaobiao-caiji/raw/main/download/ZhaobiaoCaiji-Setup-Win7-1.2.2.exe)**（Windows 7 SP1 64 位，约 70 MB，自带浏览器内核）
 
 ![主界面（图中为测试用的示例数据）](docs/screenshot.png)
 
@@ -21,7 +21,7 @@ Windows 桌面软件：按发布时间和招标分类，慢速采集全国公共
 - 导出 Excel
 - 暂停、关闭软件后可以接着采
 - 采购单位可选“政府”“国有企业”
-- 内置官网目录（[catalog.json](catalog.json)），按省、市、县和部门列出，标明能采、打不开或采不了；目录可在软件里在线更新
+- 内置官网目录（[catalog.json](catalog.json)），按省、市、县和部门列出，默认全选，采集时打不开的自动跳过；目录可在软件里在线更新
 - 几个网站重复发布的同一条公告只留一条
 - 可添加自己想盯的官网列表页
 
@@ -32,7 +32,7 @@ Windows 桌面软件：按发布时间和招标分类，慢速采集全国公共
 ## 说明
 
 - 数据来自[全国公共资源交易平台](https://www.ggzy.gov.cn)。各地没有上传到该平台的公告采不到，信息以发布网站原文为准。
-- 目录里有些官网要验证码或拒绝访问，软件不会绕过，只标明采不了。
+- 目录里有些官网要验证码或拒绝访问，软件不会绕过，这些网站不列入可选目录。
 - 官网要求输入验证码时，由使用者本人输入；提示访问频繁时，软件会自动等待。请合理控制采集量。
 - 本软件是个人作品，与上述网站及其主办单位无关。
 - 安装包没有数字签名，Windows 可能提示“已保护你的电脑”，点“更多信息”→“仍要运行”。

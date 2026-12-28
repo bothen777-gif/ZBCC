@@ -52,15 +52,14 @@ section#mid{display:grid;grid-template-rows:auto 1fr;min-width:0;min-height:0;po
 #body table{border-collapse:collapse;max-width:100%;margin:8px 0}#body td,#body th{border:1px solid var(--line);padding:5px 8px;vertical-align:top}#body h2,#body h3,#body h4{font-size:15px;margin:14px 0 6px}#body p{margin:6px 0}#body a{color:var(--acc)}
 dialog{border:0;border-radius:10px;padding:0;width:min(760px,94vw);max-height:92vh;box-shadow:0 20px 60px #0f2a4366;color:var(--fg)}dialog::backdrop{background:#0f2a4380}
 dialog[open]{display:flex;flex-direction:column}dialog>h2{margin:0;padding:16px 22px;font-size:17px;border-bottom:1px solid var(--line)}
-.db{padding:6px 22px 16px;overflow:auto}.df{display:flex;gap:10px;justify-content:flex-end;align-items:center;padding:12px 22px;border-top:1px solid var(--line)}.df .er{color:var(--red);margin-right:auto}
+.db:focus{outline:0}.db{padding:6px 22px 16px;overflow:auto}.df{display:flex;gap:10px;justify-content:flex-end;align-items:center;padding:12px 22px;border-top:1px solid var(--line)}.df .er{color:var(--red);margin-right:auto}
 fieldset{border:0;padding:0;margin:14px 0 0}legend{font-weight:600;padding:0;margin-bottom:7px;display:flex;gap:8px;align-items:center;width:100%}
 .chips{display:flex;flex-wrap:wrap;gap:7px}.chip{position:relative;display:inline-flex}.chip input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
 .chip span{border:1px solid #b9c5d0;border-radius:6px;padding:5px 12px;background:#fff}.chip input:hover+span{border-color:var(--acc)}.chip input:checked+span{background:var(--acc);border-color:var(--acc);color:#fff}.chip input:focus-visible+span{outline:3px solid #58a6d6;outline-offset:1px}
 .note{color:var(--mut);font-size:13px;margin:6px 0 0}
 .catbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 6px}.catbar label{display:flex;gap:6px;align-items:center}
 .cp{background:#e9eef3;padding:5px 12px;font-weight:600;font-size:13px;border-radius:4px;margin-top:8px}
-.cr{display:grid;grid-template-columns:20px minmax(0,1fr) 52px 150px 190px;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid #edf1f4;cursor:pointer}.cr.no{cursor:default;color:var(--mut)}.cr small{display:block;font-size:12px;color:var(--mut)}
-.st{font-size:13px}.st.ok{color:var(--ok)}.st.net{color:var(--warn)}.st.no{color:var(--mut)}
+.cr{display:grid;grid-template-columns:20px minmax(0,1fr) 60px 190px;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid #edf1f4;cursor:pointer}.cr small{display:block;font-size:12px;color:var(--mut)}
 .lic{display:grid;grid-template-columns:220px minmax(0,1fr);gap:22px;margin-top:6px}.lic figure{margin:0;text-align:center}.lic figure img{border:1px solid var(--line);border-radius:8px;display:block;margin:0 auto 6px}.lic label{display:block;font-weight:600;margin:0 0 6px}.lic input{flex:1;min-width:0;font-family:Consolas,monospace;letter-spacing:.5px}.lic textarea{width:100%;font:13px/1.5 Consolas,monospace;border:1px solid #b9c5d0;border-radius:6px;padding:8px 10px;resize:vertical}.lic div+label{margin-top:14px}
 .siter{display:grid;grid-template-columns:130px minmax(0,1fr) 116px auto auto;gap:8px;margin-bottom:8px}
 .pv{background:var(--bg);border-radius:6px;padding:10px 14px;margin:0 0 10px;font-size:13px;overflow-wrap:anywhere}.pv.er{background:var(--redbg);color:var(--red)}
@@ -92,7 +91,7 @@ fieldset{border:0;padding:0;margin:14px 0 0}legend{font-weight:600;padding:0;mar
 <div class="df"><span class="er" id="nE" role="alert"></span><button class="btn" data-close>取消</button><button class="btn pri" id="nGo">开始采集</button></div></dialog>
 
 <dialog id="dSites" style="width:min(980px,95vw)"><h2>官网目录</h2><div class="db">
-<div class="catbar"><input type="search" id="cQ" placeholder="搜省份、市县、部门" aria-label="搜索官网"><select id="cL" aria-label="级别"><option value="">全部级别</option><option>省</option><option>市</option><option>县</option><option>乡镇</option></select><label><input type="checkbox" id="cU">只看能采的</label><span style="flex:1"></span><button class="btn sm" id="cChk">检测能不能打开</button><button class="btn sm" id="cUp">更新目录</button></div>
+<div class="catbar"><input type="search" id="cQ" placeholder="搜省份、市县、部门" aria-label="搜索官网"><select id="cL" aria-label="级别"><option value="">全部级别</option><option>省</option><option>市</option><option>县</option><option>乡镇</option></select><button class="link" id="cAll">全选/全不选</button><span style="flex:1"></span><button class="btn sm" id="cUp">更新目录</button></div>
 <div id="cSum" class="note" style="margin-bottom:8px"></div><div id="cList"></div>
 <h3 style="font-size:15px;margin:22px 0 4px">我自己加的网站</h3><p class="note" style="margin:0 0 10px">把某个官网“招标公告列表”那一页的网址加进来。网址里的页码写成 {page}，软件会自动翻页。靠脚本加载内容或要登录的网站采不了，先点“测试”。</p><div id="sR"></div><button class="btn sm" id="sA">添加一个网站</button></div>
 <div class="df"><span class="er" id="sE" role="alert"></span><button class="btn" data-close>取消</button><button class="btn pri" id="sS">保存</button></div></dialog>
@@ -172,22 +171,19 @@ let sites=[];function siteRow(s){const w=el('div'),r=el('div','siter');const a=e
  a.oninput=()=>s.name=a.value;u.oninput=()=>s.url=u.value;b.onchange=()=>s.biz=b.value;x.onclick=()=>{sites=sites.filter(z=>z!==s);w.remove()};
  t.onclick=async()=>{t.disabled=true;pv.hidden=false;pv.className='pv';pv.textContent='正在测试…';try{const d=await api('testsite',s);pv.replaceChildren(el('b','','识别到 '+d.total+' 条，例如：'),...d.items.map(i=>el('div','',i.date+'  '+i.title)))}catch(e){pv.className='pv er';pv.textContent=e.message}t.disabled=false};
  r.append(a,u,b,t,x);w.append(r,pv);$('sR').append(w)}
-const usable=x=>x.status!=='no',stOf=x=>{const k=(S.checks||{})[x.id];return x.status==='no'?['no','采不了：'+x.note]:k?(k.ok?['ok','能采（'+k.time+'）']:['net',k.msg.slice(0,40)]):x.status==='ok'?['ok','已测通']:['net','上次测试时打不开']};
-const dflt=x=>stOf(x)[0]==='ok';let on=new Set(),off=new Set();const setsFrom=()=>{on=new Set(saved.on||[]);off=new Set(saved.off||[])};
-const isOn=x=>usable(x)&&(on.has(x.id)||!off.has(x.id)&&dflt(x));
-const picked=()=>{setsFrom();return [...C.sites.filter(isOn).map(x=>x.id),...S.sites.filter(x=>!off.has(x.id)).map(x=>x.id)]};
-function drawCat(){const q=$('cQ').value.trim().split(/\s+/).filter(Boolean),lv=$('cL').value,u=$('cU').checked,box=$('cList');const top=$('dSites').querySelector('.db').scrollTop;box.replaceChildren();let pv='';
- const L=C.sites.filter(x=>(!lv||x.level===lv)&&(!u||stOf(x)[0]==='ok')&&q.every(w=>(x.name+x.prov+x.dept+(x.note||'')).includes(w)));const cnt={};C.sites.forEach(x=>cnt[x.prov]=(cnt[x.prov]||0)+(stOf(x)[0]==='ok'));
- L.map((x,i)=>[x,i]).sort((a,b)=>(cnt[b[0].prov]>0)-(cnt[a[0].prov]>0)||a[0].prov.localeCompare(b[0].prov,'zh')||a[1]-b[1]).forEach(([x])=>{if(x.prov!==pv){pv=x.prov;box.append(el('div','cp',pv))}const no=!usable(x),r=el(no?'div':'label','cr'+(no?' no':'')),i=el('input');i.type='checkbox';i.disabled=no;i.checked=isOn(x);i.setAttribute('aria-label',x.name);i.onchange=()=>{(i.checked?on:off).add(x.id);(i.checked?off:on).delete(x.id);sum()};const n=el('div','',x.name);if(x.note&&!no)n.append(el('small','',x.note));const [k,t]=stOf(x);r.append(i,n,el('span','c',x.level),el('span','c',x.dept),el('span','st '+k,t));box.append(r)});
- if(!L.length)box.append(el('p','note','没有符合条件的网站'));sum();$('dSites').querySelector('.db').scrollTop=top}
-function sum(){const ok=C.sites.filter(x=>stOf(x)[0]==='ok').length;$('cSum').textContent=`目录第 ${C.version} 版，共 ${C.sites.length} 个网站，其中 ${ok} 个能采，已勾选 ${C.sites.filter(isOn).length} 个。`}
-$('cQ').oninput=$('cL').onchange=$('cU').onchange=drawCat;
-$('cChk').onclick=guard(async()=>{await api('check',{ids:C.sites.filter(usable).map(x=>x.id)});$('cChk').disabled=true;const w=setInterval(async()=>{await poll();$('cChk').textContent=S.testing?'正在检测，还剩 '+S.testing:'检测能不能打开';drawCat();if(!S.testing){clearInterval(w);$('cChk').disabled=false}},1500)});
+let off=new Set();const setsFrom=()=>{off=new Set(saved.off||[])};const avail=()=>C.sites.filter(x=>x.status!=='no'),isOn=x=>!off.has(x.id);
+const picked=()=>{setsFrom();return [...avail().filter(isOn).map(x=>x.id),...S.sites.filter(x=>!off.has(x.id)).map(x=>x.id)]};
+const seen=()=>{const q=$('cQ').value.trim().split(/\s+/).filter(Boolean),lv=$('cL').value;return avail().filter(x=>(!lv||x.level===lv)&&q.every(w=>(x.name+x.prov+x.dept+(x.note||'')).includes(w)))};
+function drawCat(){const box=$('cList');box.replaceChildren();let pv='';const L=seen();
+ L.map((x,i)=>[x,i]).sort((a,b)=>a[0].prov.localeCompare(b[0].prov,'zh')||a[1]-b[1]).forEach(([x])=>{if(x.prov!==pv){pv=x.prov;box.append(el('div','cp',pv))}const r=el('label','cr'),i=el('input');i.type='checkbox';i.checked=isOn(x);i.onchange=()=>{i.checked?off.delete(x.id):off.add(x.id);sum()};const n=el('div','',x.name);if(x.note)n.append(el('small','',x.note));r.append(i,n,el('span','c',x.level),el('span','c',x.dept));box.append(r)});
+ if(!L.length)box.append(el('p','note','没有符合条件的网站'));sum()}
+function sum(){$('cSum').textContent=`共 ${avail().length} 个网站，已勾选 ${avail().filter(isOn).length} 个。采集时打不开的会自动跳过。`}
+$('cQ').oninput=$('cL').onchange=drawCat;$('cAll').onclick=()=>{const L=seen(),all=L.every(isOn);L.forEach(x=>all?off.add(x.id):off.delete(x.id));drawCat()};
 $('cUp').onclick=guard(async()=>{$('cUp').disabled=true;try{const r=await api('updatecatalog');C=await api('catalog');drawCat();toast(r.msg)}finally{$('cUp').disabled=false}});
 function openCat(){setsFrom();sites=S.sites.map(x=>({...x}));$('sR').replaceChildren();sites.forEach(siteRow);$('sE').textContent='';drawCat();$('dSites').showModal()}
 $('bSites').onclick=$('bPick').onclick=e=>{e.preventDefault();openCat()};
 $('sA').onclick=()=>{const s={id:'',name:'',url:'',biz:''};sites.push(s);siteRow(s)};
-$('sS').onclick=async()=>{try{await api('sites',sites.filter(s=>s.url.trim()));saved.on=[...on];saved.off=[...off];try{localStorage.setItem('p',JSON.stringify(saved))}catch(e){}$('dSites').close();await poll();if($('dNew').open)sync();toast('已保存')}catch(e){$('sE').textContent=e.message}};
+$('sS').onclick=async()=>{try{await api('sites',sites.filter(s=>s.url.trim()));delete saved.on;saved.off=[...off];try{localStorage.setItem('p',JSON.stringify(saved))}catch(e){}$('dSites').close();await poll();if($('dNew').open)sync();toast('已保存')}catch(e){$('sE').textContent=e.message}};
 // —— 注册
 let Lc={};async function showLic(){Lc=await api('license');const f=Lc.state==='free';$('lH').textContent=!Lc.expired?'注册':f?'免费使用已满一年，请注册':'注册已到期，请续期';
  $('lP').textContent=Lc.expired?'已采到的信息还能打开看，注册后才能继续采集和导出。':Lc.state==='forever'?'这台电脑已经终身注册，可以一直使用。':(f?'现在免费使用，可以用到 ':'已注册，可以用到 ')+Lc.until+'。';
