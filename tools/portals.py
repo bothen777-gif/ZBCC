@@ -41,6 +41,11 @@ for x in D.values():
     k = u.rstrip('/').lower().replace('https://', 'http://')
     if k in seen: continue
     seen.add(k); rows.append((pv, path[0] if path else '', lv, full, dept, u))
+PROV = dict(zip(SHORT, 'beijing tj hebei shanxi nmg ln jl hlj shanghai jiangsu zj ah fujian jiangxi shandong henan hubei hunan gd gxzf hainan cq sc guizhou yn xizang shaanxi gansu qinghai nx xinjiang'.split()))
+for v, h in PROV.items():  # 名录里缺省级政府门户
+    if f'http://www.{h}.gov.cn' not in seen:
+        z = {'内蒙古': '内蒙古自治区', '广西': '广西壮族自治区', '西藏': '西藏自治区', '宁夏': '宁夏回族自治区', '新疆': '新疆维吾尔自治区'}.get(v, v + ('市' if v in ('北京', '上海', '天津', '重庆') else '省'))
+        rows.append((v, '', '省', z + '政府', '政府', f'https://www.{h}.gov.cn/'))
 order = {v: i for i, v in enumerate(['中央'] + SHORT + ['兵团'])}; lo = {'国家': 0, '省': 0, '市': 1, '县': 2}
 rows.sort(key=lambda r: (order[r[0]], r[1] != '', r[1], lo[r[2]], r[4] != '政府', r[3]))
 open(sys.argv[2], 'w', encoding='utf8').write('#1\n' + ''.join('\t'.join(r) + '\n' for r in rows))

@@ -72,6 +72,7 @@
 中央		国家	财政部	财政部	http://www.mof.gov.cn/index.htm
 中央		国家	退役军人事务部	退役军人事务部	http://www.mva.gov.cn/
 中央		国家	（国家版权局）	（国家版权局）	https://www.ncac.gov.cn/
+北京		省	北京市政府	政府	https://www.beijing.gov.cn/
 北京		省	北京市中医药局	中医药局	https://zyj.beijing.gov.cn/
 北京		省	北京市交通委	交通委	http://jtw.beijing.gov.cn
 北京		省	北京市人力资源社会保障局	人力资源社会保障局	http://rsj.beijing.gov.cn
@@ -141,6 +142,7 @@
 北京	通州区	县	通州区政府	政府	https://www.bjtzh.gov.cn/
 北京	门头沟区	县	门头沟区政府	政府	https://www.bjmtg.gov.cn/
 北京	顺义区	县	顺义区政府	政府	https://www.bjshy.gov.cn/
+天津		省	天津市政府	政府	https://www.tj.gov.cn/
 天津		省	天津市交通运输委	交通运输委	http://jtys.tj.gov.cn/
 天津		省	天津市人社局	人社局	http://hrss.tj.gov.cn/
 天津		省	天津市住房城乡建设委	住房城乡建设委	http://zfcxjs.tj.gov.cn/
@@ -215,6 +217,7 @@
 天津	滨海新区	县	滨海新区财政局	财政局	http://czj.tjbh.gov.cn
 天津	滨海新区	县	滨海新区退役军人局	退役军人局	http://tyjrj.tjbh.gov.cn
 天津	蓟州区	县	蓟州区政府	政府	https://www.tjjz.gov.cn/
+河北		省	河北省政府	政府	https://www.hebei.gov.cn/
 河北		省	河北省人力资源和社会保障厅	人力资源和社会保障厅	https://rst.hebei.gov.cn
 河北		省	河北省住房和城乡建设厅	住房和城乡建设厅	http://zfcxjst.hebei.gov.cn/
 河北		省	河北省体育局	体育局	http://sport.hebei.gov.cn/
@@ -572,6 +575,7 @@
 河北	邯郸市	县	馆陶县政府	政府	http://www.guantao.gov.cn
 河北	邯郸市	县	魏县政府	政府	http://www.wei.gov.cn
 河北	邯郸市	县	鸡泽县政府	政府	http://www.jize.gov.cn/
+山西		省	山西省政府	政府	https://www.shanxi.gov.cn/
 山西		省	山西省交通运输厅	交通运输厅	http://jtyst.shanxi.gov.cn
 山西		省	山西省人力资源和社会保障厅	人力资源和社会保障厅	http://rst.shanxi.gov.cn
 山西		省	山西省人民防空办公室	人民防空办公室	http://rfb.shanxi.gov.cn
@@ -857,6 +861,7 @@
 山西	阳泉市	县	盂县政府	政府	http://www.sxyx.gov.cn/
 山西	阳泉市	县	矿区政府	政府	http://www.yqkq.gov.cn
 山西	阳泉市	县	郊区政府	政府	http://www.yqjq.gov.cn
+内蒙古		省	内蒙古自治区政府	政府	https://www.nmg.gov.cn/
 内蒙古		省	内蒙古自治区交通运输厅	交通运输厅	http://jtyst.nmg.gov.cn/
 内蒙古		省	内蒙古自治区人力资源和社会保障厅	人力资源和社会保障厅	https://rst.nmg.gov.cn
 内蒙古		省	内蒙古自治区住房和城乡建设厅	住房和城乡建设厅	https://zjt.nmg.gov.cn/
@@ -1271,6 +1276,7 @@
 内蒙古	阿拉善盟	县	阿拉善右旗政府	政府	https://www.alsyq.gov.cn/
 内蒙古	阿拉善盟	县	阿拉善左旗政府	政府	https://www.alszq.gov.cn/
 内蒙古	阿拉善盟	县	额济纳旗政府	政府	https://www.ejnq.gov.cn/
+辽宁		省	辽宁省政府	政府	https://www.ln.gov.cn/
 辽宁		省	辽宁省交通运输厅	交通运输厅	http://jtt.ln.gov.cn/
 辽宁		省	辽宁省人力资源社会保障厅	人力资源社会保障厅	http://rst.ln.gov.cn/
 辽宁		省	辽宁省住房城乡建设厅	住房城乡建设厅	http://zjt.ln.gov.cn/
@@ -1608,6 +1614,7 @@
 辽宁	鞍山市	县	立山区政府	政府	http://www.lishan.gov.cn
 辽宁	鞍山市	县	铁东区政府	政府	http://www.tiedong.gov.cn/
 辽宁	鞍山市	县	铁西区政府	政府	http://www.astxqzf.gov.cn/
+吉林		省	吉林省政府	政府	https://www.jl.gov.cn/
 吉林		省	吉林省中医药管理局	中医药管理局	http://jltcm.jl.gov.cn/
 吉林		省	吉林省交通运输厅	交通运输厅	http://jtyst.jl.gov.cn
 吉林		省	吉林省住房和城乡建设厅	住房和城乡建设厅	http://jst.jl.gov.cn
@@ -1794,6 +1801,7 @@
 吉林	长春市	县	德惠市政府	政府	http://www.dehui.gov.cn
 吉林	长春市	县	朝阳区政府	政府	http://chaoyang.changchun.gov.cn
 吉林	长春市	县	榆树市政府	政府	http://www.yushu.gov.cn
+黑龙江		省	黑龙江省政府	政府	https://www.hlj.gov.cn/
 黑龙江		省	黑龙江省中医药管理局	中医药管理局	http://tcm.hlj.gov.cn/
 黑龙江		省	黑龙江省交通运输厅	交通运输厅	https://www.zwfw.hlj.gov.cn/yswz/f/tasks/fr?themeId=090&amp;sortTab=1
 黑龙江		省	黑龙江省人力资源和社会保障厅	人力资源和社会保障厅	http://hrss.hlj.gov.cn
@@ -1962,6 +1970,7 @@
 黑龙江	齐齐哈尔市	县	铁锋区政府	政府	http://www.tfqzf.gov.cn/
 黑龙江	齐齐哈尔市	县	龙江县政府	政府	http://www.ljxrmzfw.gov.cn/
 黑龙江	齐齐哈尔市	县	龙沙区政府	政府	http://www.qqhrlsq.gov.cn/
+上海		省	上海市政府	政府	https://www.shanghai.gov.cn/
 上海		省	上海化学工业区管理委员会	上海化学工业区管理委员会	http://www.scip.gov.cn/
 上海		省	上海市交通委	交通委	http://jtw.sh.gov.cn
 上海		省	上海市人力资源和社会保障局	人力资源和社会保障局	http://rsj.sh.gov.cn/
@@ -2039,6 +2048,7 @@
 上海	静安区	县	静安区经济和信息化委员会	经济和信息化委员会	http://sheitc.sh.gov.cn
 上海	静安区	县	静安区金融工作委员会	金融工作委员会	http://jrj.sh.gov.cn
 上海	黄浦区	县	黄浦区政府	政府	https://www.shhuangpu.gov.cn
+江苏		省	江苏省政府	政府	https://www.jiangsu.gov.cn/
 江苏		省	江苏省交通运输厅	交通运输厅	https://www.jszwfw.gov.cn/col/col172662/index.html
 江苏		省	江苏省体育局	体育局	http://jsstyj.jiangsu.gov.cn/
 江苏		省	江苏省公安厅	公安厅	http://gat.jiangsu.gov.cn/
@@ -2590,6 +2600,7 @@
 江苏	镇江市	县	句容市政府	政府	http://www.jurong.gov.cn
 江苏	镇江市	县	扬中市政府	政府	http://www.yz.gov.cn
 江苏	镇江市	县	润州区政府	政府	http://www.runzhou.gov.cn
+浙江		省	浙江省政府	政府	https://www.zj.gov.cn/
 浙江		省	浙江省人力资源和社会保障厅	浙江省人力资源和社会保障厅	https://rlsbt.zj.gov.cn/
 浙江		省	浙江省人民政府咨询委员会	浙江省人民政府咨询委员会	https://zxw.zj.gov.cn/
 浙江		省	浙江省人民政府国有资产监督管理委员会	浙江省人民政府国有资产监督管理委员会	https://gzw.zj.gov.cn/
@@ -2943,6 +2954,7 @@
 浙江	金华市	县	浦江县政府	政府	http://www.pj.gov.cn
 浙江	金华市	县	磐安县政府	政府	https://www.panan.gov.cn
 浙江	金华市	县	金东区政府	政府	https://www.jindong.gov.cn/
+安徽		省	安徽省政府	政府	https://www.ah.gov.cn/
 安徽		省	国家税务总局安徽省税务局	国家税务总局安徽省税务局	http://anhui.chinatax.gov.cn/
 安徽		省	安徽省交通运输厅	交通运输厅	http://jtt.ah.gov.cn/
 安徽		省	安徽省体育局	体育局	http://tiyu.ah.gov.cn/
@@ -3435,6 +3447,7 @@
 安徽	黄山市	县	祁门县政府	政府	http://www.ahqimen.gov.cn
 安徽	黄山市	县	黄山区政府	政府	http://www.hsq.gov.cn
 安徽	黄山市	县	黟县政府	政府	http://www.yixian.gov.cn
+福建		省	福建省政府	政府	https://www.fujian.gov.cn/
 福建		省	中华人民共和国福建海事局	中华人民共和国福建海事局	http://www.fj.msa.gov.cn/
 福建		省	国家税务总局福建省税务局	国家税务总局福建省税务局	http://fujian.chinatax.gov.cn
 福建		省	福建省交通运输厅	交通运输厅	https://jtyst.fujian.gov.cn/
@@ -3767,6 +3780,7 @@
 福建	龙岩市	县	漳平市政府	政府	http://www.zp.gov.cn/
 福建	龙岩市	县	连城县政府	政府	http://www.fjlylc.gov.cn/
 福建	龙岩市	县	长汀县政府	政府	http://www.changting.gov.cn/
+江西		省	江西省政府	政府	https://www.jiangxi.gov.cn/
 江西		省	国家税务总局江西省税务局	国家税务总局江西省税务局	http://jiangxi.chinatax.gov.cn/
 江西		省	江西省井冈山管理局	井冈山管理局	http://jgsglj.jian.gov.cn/
 江西		省	江西省交通运输厅	交通运输厅	http://jt.jiangxi.gov.cn/
@@ -4090,6 +4104,7 @@
 江西	鹰潭市	县	余江区政府	政府	http://www.yujiang.gov.cn/
 江西	鹰潭市	县	月湖区政府	政府	http://www.yuehu.gov.cn/
 江西	鹰潭市	县	贵溪市政府	政府	http://www.guixi.gov.cn/
+山东		省	山东省政府	政府	https://www.shandong.gov.cn/
 山东		省	国家税务总局山东省税务局	国家税务总局山东省税务局	http://shandong.chinatax.gov.cn
 山东		省	山东省交通运输厅	山东省交通运输厅	http://jtt.shandong.gov.cn/
 山东		省	山东省人民政府国有资产监督管理委员会	山东省人民政府国有资产监督管理委员会	http://gzw.shandong.gov.cn/
@@ -5457,6 +5472,7 @@
 湖北	黄石市	县	铁山区政府	政府	https://www.hsdz.gov.cn/
 湖北	黄石市	县	阳新县政府	政府	https://www.yx.gov.cn
 湖北	黄石市	县	黄石港区政府	政府	https://www.huangshigang.gov.cn
+湖南		省	湖南省政府	政府	https://www.hunan.gov.cn/
 湖南		省	湖南省交通运输厅	交通运输厅	http://zwfw-new.hunan.gov.cn/onething/service/index.jsp?type=xndtbm&amp;main=1&amp;orgId=9a3c0b9b8fc446bba5f536dcada7dc23&amp;areacode=439900000000
 湖南		省	湖南省体育局	体育局	http://zwfw-new.hunan.gov.cn/onething/service/index.jsp?type=xndtbm&amp;main=1&amp;orgId=e7f0f9cc33384c1d8a11f6f9161c7ba9&amp;areacode=439900000000
 湖南		省	湖南省公安厅	公安厅	http://zwfw-new.hunan.gov.cn/onething/service/index.jsp?type=xndtbm&amp;main=1&amp;orgId=9def3f565034406981bf70f2169e28ef&amp;areacode=439900000000
@@ -6505,6 +6521,7 @@
 广西	防城港市	县	东兴市政府	政府	http://www.dxzf.gov.cn
 广西	防城港市	县	港口区政府	政府	http://www.gkq.gov.cn/
 广西	防城港市	县	防城区政府	政府	http://www.fcq.gov.cn
+海南		省	海南省政府	政府	https://www.hainan.gov.cn/
 海南		省	·海南省交通运输厅	·海南省交通运输厅	http://jt.hainan.gov.cn/
 海南		省	·海南省住房和城乡建设厅	·海南省住房和城乡建设厅	http://zjt.hainan.gov.cn
 海南		省	·海南省公安厅	·海南省公安厅	http://ga.hainan.gov.cn/
@@ -6561,6 +6578,7 @@
 海南	琼海市	市	琼海市政府	政府	http://qionghai.hainan.gov.cn/
 海南	白沙黎族自治县	市	白沙黎族自治县政府	政府	https://baisha.hainan.gov.cn/
 海南	陵水黎族自治县	市	陵水黎族自治县政府	政府	https://lingshui.hainan.gov.cn/
+重庆		省	重庆市政府	政府	https://www.cq.gov.cn/
 重庆		省	西部科学城重庆高新区管委会	西部科学城重庆高新区管委会	http://gxq.cq.gov.cn
 重庆		省	重庆地震局	重庆地震局	http://www.cqdzj.gov.cn
 重庆		省	重庆市万盛经开区管委会	万盛经开区管委会	http://ws.cq.gov.cn
@@ -6660,6 +6678,7 @@
 重庆	长寿区	县	长寿区大数据应用发展管理局	大数据应用发展管理局	http://dsjj.cq.gov.cn/
 重庆	长寿区	县	长寿区市场监督管理局	市场监督管理局	http://scjgj.cq.gov.cn/zz/zsq/index.html
 重庆	黔江区	县	黔江区退役军人事务局	退役军人事务局	http://tyjrswj.cq.gov.cn/
+四川		省	四川省政府	政府	https://www.sc.gov.cn/
 四川		省	四川地震局	四川地震局	http://www.scdzj.gov.cn
 四川		省	四川测绘局	四川测绘局	http://scsm.mnr.gov.cn
 四川		省	四川消防救援总队	四川消防救援总队	http://sc.119.gov.cn/
@@ -7578,6 +7597,7 @@
 云南	迪庆藏族自治州	县	德钦县政府	政府	http://www.deqin.gov.cn
 云南	迪庆藏族自治州	县	维西傈僳族自治县政府	政府	http://www.weixi.gov.cn
 云南	迪庆藏族自治州	县	香格里拉市政府	政府	http://www.xianggelila.gov.cn
+西藏		省	西藏自治区政府	政府	https://www.xizang.gov.cn/
 西藏		省	西藏自治区交通运输厅	交通运输厅	https://jtt.xizang.gov.cn/
 西藏		省	西藏自治区人力资源和社会保障厅	人力资源和社会保障厅	http://hrss.xizang.gov.cn/
 西藏		省	西藏自治区人民代表大会常务委员会	西藏自治区人民代表大会常务委员会	http://www.xizangrd.gov.cn/
@@ -7790,6 +7810,7 @@
 西藏	阿里地区	县	普兰县政府	政府	http://pulan.gov.cn
 西藏	阿里地区	县	札达县政府	政府	http://zhada.gov.cn
 西藏	阿里地区	县	革吉县政府	政府	http://geji.gov.cn
+陕西		省	陕西省政府	政府	https://www.shaanxi.gov.cn/
 陕西		省	陕西测绘地理信息局	陕西测绘地理信息局	http://snsm.mnr.gov.cn
 陕西		省	陕西省中医药局	中医药局	http://atcm.shaanxi.gov.cn/
 陕西		省	陕西省交通运输厅	交通运输厅	http://jtyst.shaanxi.gov.cn
@@ -8099,6 +8120,7 @@
 陕西	铜川市	县	宜君县政府	政府	http://www.yijun.gov.cn
 陕西	铜川市	县	王益区政府	政府	http://www.tcwy.gov.cn
 陕西	铜川市	县	耀州区政府	政府	http://www.yaozhou.gov.cn
+甘肃		省	甘肃省政府	政府	https://www.gansu.gov.cn/
 甘肃		省	甘肃省中医药管理局	中医药管理局	https://zyygl.gansu.gov.cn/
 甘肃		省	甘肃省交通运输厅	交通运输厅	http://jtys.gansu.gov.cn/
 甘肃		省	甘肃省人社厅	人社厅	https://rst.gansu.gov.cn/
@@ -8504,6 +8526,7 @@
 青海	黄南藏族自治州	县	尖扎县政府	政府	http://www.jianzha.gov.cn
 青海	黄南藏族自治州	县	河南蒙古族自治县政府	政府	http://www.henanxian.gov.cn
 青海	黄南藏族自治州	县	泽库县政府	政府	http://www.zeku.gov.cn
+宁夏		省	宁夏回族自治区政府	政府	https://www.nx.gov.cn/
 宁夏		省	宁夏回族自治区交通运输厅	交通运输厅	http://jtt.nx.gov.cn/
 宁夏		省	宁夏回族自治区人力资源和社会保障厅	人力资源和社会保障厅	http://hrss.nx.gov.cn/
 宁夏		省	宁夏回族自治区人民防空办公室	人民防空办公室	http://rfb.nx.gov.cn/
@@ -8581,6 +8604,7 @@
 宁夏	银川市	县	西夏区政府	政府	http://www.ycxixia.gov.cn
 宁夏	银川市	县	贺兰县政府	政府	http://www.nxhl.gov.cn
 宁夏	银川市	县	金凤区政府	政府	http://www.ycjinfeng.gov.cn
+新疆		省	新疆维吾尔自治区政府	政府	https://www.xinjiang.gov.cn/
 新疆		省	新疆维吾尔自治区交通运输厅	交通运输厅	http://jtyst.xinjiang.gov.cn/
 新疆		省	新疆维吾尔自治区人力资源和社会保障厅	人力资源和社会保障厅	http://rst.xinjiang.gov.cn
 新疆		省	新疆维吾尔自治区住房和城乡建设厅	住房和城乡建设厅	http://zjt.xinjiang.gov.cn/

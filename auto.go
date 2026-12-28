@@ -7,6 +7,7 @@ import (
 	"math/rand"
 	"net/http"
 	"net/url"
+	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -35,6 +36,7 @@ var jumpRe = regexp.MustCompile(`(?i)<meta[^>]+http-equiv=["']?refresh["']?[^>]+
 var recordRe = regexp.MustCompile(`(?s)<record>\s*<!\[CDATA\[(.*?)\]\]>`)
 
 func (c *Crawler) fetchPage(u string) (*page, error) {
+	swapped := false
 	for hop := 0; ; hop++ {
 		req, err := http.NewRequest("GET", u, nil)
 		if err != nil {
@@ -44,6 +46,16 @@ func (c *Crawler) fetchPage(u string) (*page, error) {
 		req.Header.Set("Accept-Language", "zh-CN,zh;q=0.9")
 		req.Header.Set("Accept", "text/html,application/xhtml+xml,*/*;q=0.8")
 		r, err := c.hs.Do(req)
+		if err != nil && !swapped && !os.IsTimeout(err) { // 有的网站只开了 http 或只开了 https
+			swapped = true
+			if strings.HasPrefix(u, "https://") {
+				u = "http://" + u[8:]
+			} else {
+				u = "https://" + strings.TrimPrefix(u, "http://")
+			}
+			hop--
+			continue
+		}
 		if err != nil {
 			return nil, errors.New("打不开：" + err.Error())
 		}
