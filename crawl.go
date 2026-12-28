@@ -189,7 +189,7 @@ type Crawler struct {
 func newCrawler(st *Store, dir string) *Crawler {
 	jar, _ := cookiejar.New(nil)
 	c := &Crawler{st: st, dir: dir, unitDur: time.Second,
-		hc: &http.Client{Timeout: 45 * time.Second, Jar: jar, Transport: &http.Transport{Proxy: sysProxy, MaxIdleConns: 4, IdleConnTimeout: 60 * time.Second, TLSHandshakeTimeout: 20 * time.Second}}}
+		hc: &http.Client{Timeout: 45 * time.Second, Jar: jar, Transport: &http.Transport{Proxy: sysProxy, TLSClientConfig: tlsConfig(), MaxIdleConns: 4, IdleConnTimeout: 60 * time.Second, TLSHandshakeTimeout: 20 * time.Second}}}
 	c.loadCatalog()
 	if b, err := os.ReadFile(dir + "/sites.json"); err == nil {
 		json.Unmarshal(b, &c.sites)

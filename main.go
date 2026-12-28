@@ -19,7 +19,7 @@ import (
 )
 
 const appName = "招标信息采集器"
-const version = "1.2.0"
+const version = "1.2.1"
 
 //go:embed ui/wechat.png
 var wechatPNG []byte
@@ -56,7 +56,11 @@ func openable(u string) error {
 
 func (a *app) handler() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" || r.Method != "GET" {
+			http.NotFound(w, r)
+			return
+		}
 		if subtle.ConstantTimeCompare([]byte(r.URL.Query().Get("t")), []byte(a.tok)) != 1 {
 			http.Error(w, "forbidden", 403)
 			return
@@ -66,7 +70,11 @@ func (a *app) handler() http.Handler {
 		w.Write([]byte(strings.NewReplacer("__TOKEN__", a.tok, "__WECHAT__", base64.StdEncoding.EncodeToString(wechatPNG)).Replace(indexHTML)))
 	})
 	api := func(name string, f func(body []byte) (any, error)) {
-		mux.HandleFunc("POST /api/"+name, func(w http.ResponseWriter, r *http.Request) {
+		mux.HandleFunc("/api/"+name, func(w http.ResponseWriter, r *http.Request) {
+			if r.Method != "POST" {
+				http.NotFound(w, r)
+				return
+			}
 			if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Token")), []byte(a.tok)) != 1 {
 				http.Error(w, "forbidden", 403)
 				return

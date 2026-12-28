@@ -1,9 +1,15 @@
 Unicode true
 !include MUI2.nsh
+!include WinVer.nsh
+!include x64.nsh
 !define APP "招标信息采集器"
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\ZhaobiaoCaiji"
 Name "${APP}"
-OutFile "ZhaobiaoCaiji-Setup-1.2.0.exe"
+!ifdef WIN7
+OutFile "ZhaobiaoCaiji-Setup-Win7-1.2.1.exe"
+!else
+OutFile "ZhaobiaoCaiji-Setup-1.2.1.exe"
+!endif
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\ZhaobiaoCaiji"
 InstallDirRegKey HKCU "${KEY}" "InstallLocation"
@@ -17,11 +23,33 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE SimpChinese
-VIProductVersion 1.1.2.0
+VIProductVersion 1.1.2.1
 VIAddVersionKey /LANG=2052 ProductName "${APP}"
 VIAddVersionKey /LANG=2052 FileDescription "${APP} 安装程序"
-VIAddVersionKey /LANG=2052 FileVersion 1.2.0
+VIAddVersionKey /LANG=2052 FileVersion 1.2.1
 VIAddVersionKey /LANG=2052 LegalCopyright ""
+Function .onInit
+ ${IfNot} ${RunningX64}
+  MessageBox MB_ICONSTOP "这个软件只支持 64 位 Windows。" /SD IDOK
+  Abort
+ ${EndIf}
+!ifdef WIN7
+ ${IfNot} ${AtLeastWin7}
+  MessageBox MB_ICONSTOP "这个安装包需要 Windows 7 SP1 或更新的系统。" /SD IDOK
+  Abort
+ ${EndIf}
+ ${If} ${IsWin7}
+ ${AndIfNot} ${AtLeastServicePack} 1
+  MessageBox MB_ICONSTOP "请先给 Windows 7 安装 SP1 补丁。" /SD IDOK
+  Abort
+ ${EndIf}
+!else
+ ${IfNot} ${AtLeastWin10}
+  MessageBox MB_ICONSTOP "这个安装包只支持 Windows 10 和 11。$\r$\nWindows 7 请下载名字里带 Win7 的安装包。" /SD IDOK
+  Abort
+ ${EndIf}
+!endif
+FunctionEnd
 !macro CLOSED un
 Function ${un}WaitClosed
  again:
@@ -41,12 +69,16 @@ FunctionEnd
 Section
  Call WaitClosed
  SetOutPath "$INSTDIR"
+!ifdef WIN7
+ File /r win7\*.*
+!else
  File ZhaobiaoCaiji.exe
+!endif
  WriteUninstaller "$INSTDIR\uninstall.exe"
  CreateShortcut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\ZhaobiaoCaiji.exe"
  CreateShortcut "$DESKTOP\${APP}.lnk" "$INSTDIR\ZhaobiaoCaiji.exe"
  WriteRegStr HKCU "${KEY}" DisplayName "${APP}"
- WriteRegStr HKCU "${KEY}" DisplayVersion 1.2.0
+ WriteRegStr HKCU "${KEY}" DisplayVersion 1.2.1
  WriteRegStr HKCU "${KEY}" DisplayIcon "$INSTDIR\ZhaobiaoCaiji.exe"
  WriteRegStr HKCU "${KEY}" InstallLocation "$INSTDIR"
  WriteRegStr HKCU "${KEY}" UninstallString '"$INSTDIR\uninstall.exe"'
@@ -55,6 +87,15 @@ Section Uninstall
  Call un.WaitClosed
  Delete "$INSTDIR\ZhaobiaoCaiji.exe"
  Delete "$INSTDIR\uninstall.exe"
+ RMDir /r "$INSTDIR\resources"
+ RMDir /r "$INSTDIR\locales"
+ Delete "$INSTDIR\*.dll"
+ Delete "$INSTDIR\*.pak"
+ Delete "$INSTDIR\*.bin"
+ Delete "$INSTDIR\icudtl.dat"
+ Delete "$INSTDIR\vk_swiftshader_icd.json"
+ Delete "$INSTDIR\LICENSE*"
+ Delete "$INSTDIR\version"
  RMDir "$INSTDIR"
  Delete "$SMPROGRAMS\${APP}.lnk"
  Delete "$DESKTOP\${APP}.lnk"

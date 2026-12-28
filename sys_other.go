@@ -20,14 +20,12 @@ func init() {
 	}
 }
 func listenAddr() string                         { return os.Getenv("BX_ADDR") }
-func firstInstance() bool                        { return true }
 func dataDir() string                            { return os.Getenv("BX_DIR") }
 func downloads() string                          { return os.TempDir() }
 func openURL(u string) error                     { fmt.Println("OPEN", u); return nil }
 func reveal(string)                              {}
 func fatal(s string)                             { fmt.Println(s); os.Exit(1) }
 func sysProxy(r *http.Request) (*url.URL, error) { return nil, nil }
-func runWindow(u, dir string)                    { fmt.Println(u); select {} }
 
 func machineID() string              { return "test" }
 func trialFiles(dir string) []string { return []string{dir + "/state.dat", dir + "/b/state.dat"} }

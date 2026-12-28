@@ -1,0 +1,38 @@
+name: Windows 安装测试
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [win10, win7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - shell: pwsh
+        run: |
+          $f = Get-ChildItem download -Filter '*.exe' | Where-Object { ($_.Name -like '*Win7*') -eq ('${{ matrix.kind }}' -eq 'win7') } | Select-Object -First 1
+          Write-Host $f.Name
+          Start-Process $f.FullName '/S' -Wait
+          $d = "$env:LOCALAPPDATA\Programs\ZhaobiaoCaiji"; $e = "$d\ZhaobiaoCaiji.exe"
+          if (!(Test-Path $e)) { throw '没有装上' }
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333'
+          mkdir shots | Out-Null
+          if ('${{ matrix.kind }}' -eq 'win7') { Start-Process $e '--remote-debugging-port=9333' } else { Start-Process $e }
+          node test/smoke.js 9333 shots; $c = $LASTEXITCODE
+          Get-Content "$env:LOCALAPPDATA\ZhaobiaoCaiji\error.log" -ErrorAction SilentlyContinue
+          if ($c) { exit $c }
+          Start-Sleep 5
+          Get-Process ZhaobiaoCaiji, backend -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "仍在运行 $($_.Name)"; Stop-Process $_ -Force }
+          Start-Sleep 2
+          Start-Process "$d\uninstall.exe" "/S _?=$d" -Wait
+          if (Test-Path $e) { throw '没有卸载干净' }
+          Write-Host 'INSTALL OK'
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "shots-${{ matrix.kind }}", path: shots }
