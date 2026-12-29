@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-// 前三个月免费，之后凭注册码使用，离线验证。这里只有公钥，只能验证注册码；签发要用作者自己保管的私钥。
+// 前三天免费，之后凭注册码使用，离线验证。这里只有公钥，只能验证注册码；签发要用作者自己保管的私钥。
 // 第一把是本软件专用的；第二把与“施工横道图”共用，以前发出去的注册码继续有效。
 // 终身码只有签名（64 字节）；按年的码前面多 3 个字节：版本 2 + 到期日（1970 年起第几天，当天还能用）。
 const licensePublicKey = "tT33ISbaj7kFm0VVbFjnjxSS52Z39Y5RrAMi7eydIXI kxpIotbjukKrzfKUlpSf96nPMTnnZf3ifyEp3fV8JH0"
@@ -46,7 +46,7 @@ func dayOf(t time.Time) int {
 }
 func isoOf(day int) string { return time.Unix(int64(day)*86400, 0).UTC().Format("2006-01-02") }
 func freeEnd(day int) int {
-	return dayOf(time.Unix(int64(day)*86400, 0).UTC().AddDate(0, 3, 0))
+	return dayOf(time.Unix(int64(day)*86400, 0).UTC().AddDate(0, 0, 3))
 }
 
 var notCode = regexp.MustCompile(`[^A-Za-z0-9_-]`)

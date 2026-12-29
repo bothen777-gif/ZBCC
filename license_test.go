@@ -25,18 +25,18 @@ func TestLicense(t *testing.T) {
 	d := t.TempDir()
 	now := at("2026-12-28")
 	l := &License{machine: machineCode("x"), files: []string{d + "/a/t", d + "/b/t"}, code: d + "/code", pub: base64.RawURLEncoding.EncodeToString(pub), now: func() time.Time { return now }}
-	if s := l.Status(); s.State != "free" || s.Until != "2027-03-27" || s.Left != 90 || s.Expired {
+	if s := l.Status(); s.State != "free" || s.Until != "2026-12-30" || s.Left != 3 || s.Expired {
 		t.Fatalf("%+v", s)
 	}
-	now = at("2027-03-27")
+	now = at("2026-12-30")
 	if l.Check() != nil {
 		t.Fatal("最后一天应还能用")
 	}
-	now = at("2027-03-28")
+	now = at("2026-12-31")
 	if l.Check() == nil {
-		t.Fatal("满三个月应到期")
+		t.Fatal("满三天应到期")
 	}
-	now = at("2027-01-05") // 回拨时间
+	now = at("2026-12-29") // 回拨时间
 	if l.Check() == nil {
 		t.Fatal("回拨时间不应延长")
 	}
