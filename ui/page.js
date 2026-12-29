@@ -37,7 +37,7 @@
       if (!r || !r.found) { say('没有认出公告，先停下。如果又要验证码，请输入后再点“自动翻页”'); break; }
       if (r.done) { say(`已经翻到所选时间之前，共收 ${total} 条。可以点“完成”`); break; }
       const n = next(); if (!n) { say(`没有下一页了，共收 ${total} 条。可以点“完成”`); break; }
-      const old = sig(); await wait(CFG.slow ? 6400 + Math.random() * 4800 : 3500 + Math.random() * 3000); if (!auto) break; keep({ t: Date.now(), total }); n.click(); // 整页刷新的网站，刷新后接着翻
+      const old = sig(); await wait(CFG.login ? 18000 + Math.random() * 12000 : CFG.slow ? 6400 + Math.random() * 4800 : 3500 + Math.random() * 3000); if (!auto) break; keep({ t: Date.now(), total }); n.click(); // 整页刷新的网站，刷新后接着翻
       let i = 0; while (auto && i++ < 60 && sig() === old) await wait(300);
       if (sig() === old) { keep(); say('页面没有变化，先停下。如果弹出了验证码，请输入后再点“自动翻页”'); break; }
       keep(); await wait(600); r = await grab(true);
