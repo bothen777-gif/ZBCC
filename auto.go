@@ -274,12 +274,13 @@ var errStopped = errors.New("已暂停")
 func (c *Crawler) runSite(stop chan struct{}, s Site, p Params) (seen, added int, err error) {
 	pause := func() bool {
 		c.mu.Lock()
-		d := float64(p.Delay)
+		d := p.Delay
 		if c.job != nil {
-			d = float64(c.job.P.Delay)
+			d = c.job.P.Delay
 		}
+		d = c.siteDelay(s.ID, d)
 		c.mu.Unlock()
-		return c.wait(stop, time.Duration(d*(0.8+0.6*rand.Float64())*float64(c.unitDur)))
+		return c.wait(stop, time.Duration(float64(d)*(0.8+0.6*rand.Float64())*float64(c.unitDur)))
 	}
 	save := func(rs []Rec) error {
 		rs = p.inCats(p.inRegion(rs))
@@ -373,6 +374,18 @@ func (c *Crawler) runSite(stop chan struct{}, s Site, p Params) (seen, added int
 		}
 	}
 	return
+}
+
+const slowDelay = 8 // 界面上的“慢”，单位秒
+
+// siteDelay 用户自己加的网站固定用慢速；总速度选得更慢时跟着更慢。需持锁。
+func (c *Crawler) siteDelay(id string, d int) int {
+	for _, s := range c.sites {
+		if s.ID == id {
+			return max(d, slowDelay)
+		}
+	}
+	return d
 }
 
 func refused(err error) bool {

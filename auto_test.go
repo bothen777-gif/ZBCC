@@ -137,3 +137,37 @@ func TestAutoSites(t *testing.T) {
 	c.Act("skipall")
 	until(c, "done")
 }
+
+func TestMineSlow(t *testing.T) {
+	n := 0
+	var at []time.Time
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		at = append(at, time.Now())
+		n++
+		fmt.Fprintf(w, `<meta charset=utf-8><ul><li><a href="/a/%d1">某县第%d号道路养护工程招标公告</a>%s</li></ul><a href="/p%d">下一页</a>`, n, n, today(), n)
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	run := func(mine bool, delay int) time.Duration {
+		at, n = nil, n+100
+		st, _ := openStore(t.TempDir() + "/r")
+		c := newCrawler(st, t.TempDir())
+		c.unitDur = 5 * time.Millisecond
+		s := Site{ID: "m", Name: "我加的", URL: srv.URL + "/"}
+		if mine {
+			c.sites = []Site{s}
+		}
+		stop := make(chan struct{})
+		go func() { time.Sleep(600 * time.Millisecond); close(stop) }()
+		c.runSite(stop, s, Params{From: addDays(today(), -1), To: today(), Delay: delay})
+		if len(at) < 4 {
+			t.Fatal("页数太少", len(at))
+		}
+		return at[len(at)-1].Sub(at[0]) / time.Duration(len(at)-1)
+	}
+	u := 5 * time.Millisecond
+	if a, b, c := run(false, 4), run(true, 4), run(true, 15); a > 7*u || b < 6*u || c < 12*u {
+		t.Fatal("间隔", a, b, c)
+	}
+}
