@@ -13,9 +13,11 @@ const fs = require('fs'), [, , port, dir, full] = process.argv, wait = (ms) => n
   console.log('内核', (await (await fetch(`http://127.0.0.1:${port}/json/version`)).json()).Browser, '窗口', await ev("document.title+' '+innerWidth+'x'+innerHeight"));
   await shot('0-list'); await ev("nGoP.click()"); await until("!pGo.hidden"); await wait(300); await shot('1-go'); console.log(await ev("sA4.textContent"));
   if (full) { await ev("document.querySelector('#cS label:last-child input').click();nGo.click()"); await until("!!document.querySelector('.row')"); await ev("document.querySelector('.row').click()"); await until("!!document.querySelector('#body table')"); await shot('2-detail'); await ev("dX.click()"); }
-  await ev("nCat.click()"); await until("document.querySelectorAll('.cr').length>100"); await wait(300); await shot('3-sites'); console.log(await ev("cSum.textContent"));
-  // 弹出真网页，看工具栏能不能收到公告
-  await ev("cQ.value='宿州市发展改革委';cQ.oninput()"); await until("document.querySelectorAll('.cr').length===1"); await ev("document.querySelector('.cr .btn').click()");
+  await ev("nCat.click()"); await until("cSum.textContent.includes('共 8')"); await wait(300); await shot('3-sites'); console.log(await ev("cSum.textContent"));
+  if (await ev("document.body.innerText.includes('安徽省')")) throw Error('目录里不该列出具体网站');
+  // 自己加一个网站，弹出真网页，看工具栏能不能收到公告
+  await ev("[...document.querySelectorAll('#cMine button')].find(b=>b.textContent==='添加一个网站').click();(()=>{const [a,u]=document.querySelectorAll('.siter .in');a.value='宿州市发展改革委';u.value='https://fagaiwei.ahsz.gov.cn/';a.oninput();u.oninput()})();[...document.querySelectorAll('#cMine button')].find(b=>b.textContent==='保存').click()");
+  await until("S.sites&&S.sites.length===1&&[...document.querySelectorAll('.siter button')].some(b=>b.textContent==='打开网页'&&!b.disabled)"); await ev("[...document.querySelectorAll('.siter button')].find(b=>b.textContent==='打开网页').click()");
   let p2; for (let i = 0; i < 80 && !p2; i++) { p2 = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((x) => x.type === 'page' && x.url.includes('ahsz.gov.cn')); await wait(500); }
   if (!p2) throw Error('网页没有弹出来');
   const w2 = new WebSocket(p2.webSocketDebuggerUrl), P2 = new Map(); let i2 = 0; await new Promise((r) => (w2.onopen = r)); w2.onmessage = (m) => { const d = JSON.parse(m.data); if (P2.has(d.id)) { P2.get(d.id)(d.result); P2.delete(d.id); } };

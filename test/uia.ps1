@@ -17,9 +17,10 @@ function Find($name, $sec = 40) {
 function Click($name) { (Find $name).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep 1 }
 Write-Host '首页' (Find '还没有招标信息').Current.Name
 Click '采集'; Write-Host (Find '*粗算要*').Current.Name; Find '安徽全省' | Out-Null
-Click '官网目录'; Write-Host (Find '共 * 个网站*').Current.Name
+Click '官网目录'; Write-Host (Find '共 * 个，*').Current.Name
 # 弹出一个真网页，看底部工具栏能不能认出公告
-$box = Find '搜索官网'; $box.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue('宿州市林业局'); Start-Sleep 2
+$V = [Windows.Automation.ValuePattern]::Pattern
+Click '添加一个网站'; (Find '名称').GetCurrentPattern($V).SetValue('宿州市林业局'); (Find '网址').GetCurrentPattern($V).SetValue('https://lyj.ahsz.gov.cn/tzgg/index.html'); Click '保存'; Start-Sleep 2
 Click '打开网页'
 $bar = $null; $w = $null
 for ($i = 0; $i -lt 120 -and !$bar; $i++) {

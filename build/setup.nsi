@@ -6,9 +6,9 @@ Unicode true
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\ZhaobiaoCaiji"
 Name "${APP}"
 !ifdef WIN7
-OutFile "ZhaobiaoCaiji-Setup-Win7-1.3.9.exe"
+OutFile "ZhaobiaoCaiji-Setup-Win7-1.4.0.exe"
 !else
-OutFile "ZhaobiaoCaiji-Setup-1.3.9.exe"
+OutFile "ZhaobiaoCaiji-Setup-1.4.0.exe"
 !endif
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\ZhaobiaoCaiji"
@@ -23,10 +23,10 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE SimpChinese
-VIProductVersion 1.1.3.9
+VIProductVersion 1.1.4.0
 VIAddVersionKey /LANG=2052 ProductName "${APP}"
 VIAddVersionKey /LANG=2052 FileDescription "${APP} 安装程序"
-VIAddVersionKey /LANG=2052 FileVersion 1.3.9
+VIAddVersionKey /LANG=2052 FileVersion 1.4.0
 VIAddVersionKey /LANG=2052 LegalCopyright ""
 Function .onInit
  ${IfNot} ${RunningX64}
@@ -83,7 +83,7 @@ Section
  CreateShortcut "$DESKTOP\${APP}.lnk" "$INSTDIR\ZhaobiaoCaiji.exe" "" "$INSTDIR\gavel.ico" 0
  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0x1000, p 0, p 0)'
  WriteRegStr HKCU "${KEY}" DisplayName "${APP}"
- WriteRegStr HKCU "${KEY}" DisplayVersion 1.3.9
+ WriteRegStr HKCU "${KEY}" DisplayVersion 1.4.0
  WriteRegStr HKCU "${KEY}" DisplayIcon "$INSTDIR\gavel.ico"
  WriteRegStr HKCU "${KEY}" InstallLocation "$INSTDIR"
  WriteRegStr HKCU "${KEY}" UninstallString '"$INSTDIR\uninstall.exe"'
