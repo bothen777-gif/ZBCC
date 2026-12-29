@@ -19,7 +19,7 @@ import (
 )
 
 const appName = "招标信息采集器"
-const version = "1.4.1"
+const version = "1.4.2"
 
 //go:embed ui/wechat.png
 var wechatPNG []byte
@@ -352,6 +352,8 @@ func main() {
 	lic := &License{machine: machineCode(machineID()), pub: licensePublicKey, now: nowFn}
 	lic.files = trialFiles(dir)
 	lic.code = filepath.Join(filepath.Dir(lic.files[len(lic.files)-1]), "license.key") // 卸载清数据时不会删掉
+	lic.Use(0, st.Len())                                                               // 旧版采到的也算
+	st.quota, st.used = lic.Quota, func(n int) { lic.Use(n, 0) }
 	a := &app{lic: lic, st: st, c: newCrawler(st, dir), tok: hex.EncodeToString(k)}
 	ln, err := net.Listen("tcp", listenAddr())
 	if err != nil {

@@ -304,7 +304,7 @@ func (c *Crawler) Grab(id, at, htm string) (*grabResult, error) {
 		}
 	}
 	k = reg.inCats(reg.inRegion(k))
-	if g.Added, err = c.st.Add(k); err != nil {
+	if g.Added, err = c.add(k); err != nil {
 		return nil, err
 	}
 	c.mu.Lock()

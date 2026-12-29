@@ -284,7 +284,7 @@ func (c *Crawler) runSite(stop chan struct{}, s Site, p Params) (seen, added int
 	}
 	save := func(rs []Rec) error {
 		rs = p.inCats(p.inRegion(rs))
-		n, e := c.st.Add(rs)
+		n, e := c.add(rs)
 		seen += len(rs)
 		added += n
 		return e

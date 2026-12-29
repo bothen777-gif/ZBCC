@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"encoding/json"
+	"errors"
 	"os"
 	"sort"
 	"strings"
@@ -37,7 +38,12 @@ type Store struct {
 	l    []*Rec            // 日期从新到旧
 	keys map[string][]*Rec // 标题比对，跨网站去重
 	f    *os.File
+
+	quota func() int // 还能收多少条；空表示不限
+	used  func(int)
 }
+
+var errFull = errors.New("能采的条数已经用完")
 
 func openStore(path string) (*Store, error) {
 	s := &Store{path: path, m: map[string]*Rec{}}
@@ -166,10 +172,17 @@ func (s *Store) Add(rs []Rec) (int, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var add []*Rec
+	left := forever
+	if s.quota != nil {
+		left = s.quota()
+	}
 	for i := range rs {
 		r := rs[i]
 		if r.ID == "" || s.m[r.ID] != nil || s.dup(&r) {
 			continue
+		}
+		if len(add) >= left {
+			break
 		}
 		fillRegion(&r)
 		r.Work = workOf(r.Title, r.Biz == "工程建设")
@@ -177,6 +190,9 @@ func (s *Store) Add(rs []Rec) (int, error) {
 		add = append(add, &r)
 	}
 	if len(add) == 0 {
+		if left == 0 {
+			return 0, errFull
+		}
 		return 0, nil
 	}
 	if err := s.write(add...); err != nil {
@@ -190,6 +206,12 @@ func (s *Store) Add(rs []Rec) (int, error) {
 		s.index(r)
 	}
 	s.sortL()
+	if s.used != nil {
+		s.used(len(add))
+	}
+	if len(add) >= left {
+		return len(add), errFull
+	}
 	return len(add), nil
 }
 

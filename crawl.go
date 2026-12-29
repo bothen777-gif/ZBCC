@@ -172,6 +172,7 @@ type Job struct {
 	SiteTotal int       `json:"siteTotal"`
 	SitesHit  int       `json:"sitesHit"`
 	Asks      []Ask     `json:"asks"`
+	Full      bool      `json:"full"` // 免费条数用完而停下
 }
 
 type Crawler struct {
@@ -395,7 +396,8 @@ func (c *Crawler) Start(p Params) error {
 	return nil
 }
 
-func (c *Crawler) launch() { // 需持锁
+func (c *Crawler) launch() {
+	c.job.Full = false // 需持锁
 	c.running = true
 	c.job.State, c.job.Msg = "running", ""
 	c.stop, c.wake = make(chan struct{}), make(chan struct{}, 1)
@@ -421,9 +423,32 @@ func (c *Crawler) Resume() error {
 	return nil
 }
 
+// add 存下采到的公告；免费条数用完就停下来，等用户注册后接着采。
+func (c *Crawler) add(rs []Rec) (int, error) {
+	n, err := c.st.Add(rs)
+	if errors.Is(err, errFull) {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		if c.running {
+			c.job.Seen += n
+			c.job.Added += n
+			c.job.Full = true
+			c.pause()
+			c.job.Msg = "免费使用已到，注册后点“继续”接着采"
+			c.save()
+		}
+		err = errExpired
+	}
+	return n, err
+}
+
 func (c *Crawler) Pause() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	c.pause()
+}
+
+func (c *Crawler) pause() {
 	if c.running {
 		c.running = false
 		close(c.stop)
@@ -813,7 +838,7 @@ func (c *Crawler) loop(stop, wake chan struct{}) {
 			}
 		}
 		fails, busy = 0, 0
-		n, e := c.st.Add(recs)
+		n, e := c.add(recs)
 		if e != nil {
 			c.halt(stop, "写入本地数据失败："+e.Error())
 			return
