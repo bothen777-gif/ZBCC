@@ -22,7 +22,7 @@ export GOTOOLCHAIN=local
 rm -rf "$OUT"; mkdir -p "$OUT"; unzip -q "$ELECTRON_ZIP" -d "$OUT"
 rm -f "$OUT"/resources/default_app.asar; find "$OUT/locales" -type f ! -name zh-CN.pak ! -name en-US.pak -delete
 mkdir -p "$OUT/resources/app"; cp win7/main.js win7/package.json "$B/backend.exe" "$OUT/resources/app/"
-node -e 'const f=require("fs");f.writeFileSync(process.argv[1],f.readFileSync("win7/page.js","utf8").replace("__PAGEJS__",()=>f.readFileSync("ui/page.js","utf8").replace("__NAME__","name")))' "$OUT/resources/app/page.js"
+node -e 'const f=require("fs");f.writeFileSync(process.argv[1],f.readFileSync("win7/page.js","utf8").replace("__PAGEJS__",()=>f.readFileSync("ui/page.js","utf8").replace("__CFG__","cfg")))' "$OUT/resources/app/page.js"
 node win7/brand.js "$OUT/electron.exe" "$OUT/ZhaobiaoCaiji.exe" "$(sed -n 's/.*"version":"\([^"]*\)".*/\1/p' win7/package.json)"; rm "$OUT/electron.exe"
 [ -n "${KEEP_BACKEND:-}" ] && cp "$B/backend" "$KEEP_BACKEND"
 rm -rf "$B"; (cd build && makensis -INPUTCHARSET UTF8 -DWIN7 setup.nsi | tail -1)

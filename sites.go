@@ -33,6 +33,7 @@ type Site struct {
 	Codes map[string][]string `json:"codes,omitempty"`
 	Pages map[string][]string `json:"pages,omitempty"` // 按信息类型分开的列表页
 	All   bool                `json:"all,omitempty"`   // 栏目里全是招标信息，不再按关键词过滤
+	Login bool                `json:"login,omitempty"` // 要登录的网站，由用户在弹出的网页里登录
 	Loose bool                `json:"-"`               // 弹出网页里的条目可能没有链接
 }
 
@@ -391,6 +392,9 @@ func cleanHTML(h string) (string, error) {
 func (c *Crawler) pageDetail(r Rec) (*Detail, error) {
 	if strings.Contains(r.URL, "#zb") {
 		return nil, errors.New("这条公告在官网上没有单独的网址，请打开原网页查看")
+	}
+	if c.loginSite(r.URL) != "" {
+		return nil, errors.New("这个网站登录后才能看正文，请点上面的“打开原网页”，会用软件里已经登录的窗口打开")
 	}
 	p, err := c.fetchPage(r.URL)
 	if err != nil {

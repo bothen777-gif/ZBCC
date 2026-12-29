@@ -19,7 +19,7 @@ import (
 )
 
 const appName = "招标信息采集器"
-const version = "1.3.5"
+const version = "1.3.6"
 
 //go:embed ui/wechat.png
 var wechatPNG []byte
@@ -246,6 +246,10 @@ func (a *app) handler() http.Handler {
 		if err := json.Unmarshal(b, &p); err != nil {
 			return nil, err
 		}
+		if id := a.c.loginSite(p.URL); id != "" { // 要登录的网站在软件自己的窗口里看，登录状态才还在
+			_, err := a.c.openPageAt(id, p.URL)
+			return ok, err
+		}
 		return ok, openable(p.URL)
 	})
 	api("sites", func(b []byte) (any, error) {
@@ -274,9 +278,16 @@ func (a *app) handler() http.Handler {
 			return nil, errors.New("网址不对，要以 http:// 或 https:// 开头")
 		}
 		s.URL = strings.TrimSpace(s.URL)
-		rs, err := a.c.fetchSite(s, 1)
+		if s.Login {
+			return nil, errors.New("要登录的网站请先保存，再点“打开网页”，登录后看软件能不能认出公告")
+		}
+		pg, err := a.c.fetchPage(strings.ReplaceAll(s.URL, "{page}", "1"))
 		if err != nil {
 			return nil, err
+		}
+		rs := pg.recs(s)
+		if len(rs) == 0 && pg.wantsLogin() {
+			return nil, errors.New("这个网站看起来要登录，请勾上“要登录”再保存")
 		}
 		if len(rs) == 0 {
 			return nil, errors.New("没有识别到带日期的招标链接。请填“公告列表”那一页的网址；内容靠脚本加载的网站目前采不了")

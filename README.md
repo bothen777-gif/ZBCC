@@ -4,9 +4,9 @@
 
 Windows 桌面软件：按发布时间和招标分类，慢速采集全国公共资源交易平台和各地政府官网上的招标信息，一条一条列在主界面，勾选哪个分类就只看哪一类。
 
-**[下载安装包](https://github.com/bothen777-gif/zhaobiao-caiji/raw/main/download/ZhaobiaoCaiji-Setup-1.3.5.exe)**（Windows 10/11 64 位）
+**[下载安装包](https://github.com/bothen777-gif/ZBCC/raw/main/download/ZhaobiaoCaiji-Setup-1.3.6.exe)**（Windows 10/11 64 位）
 
-**[下载 Win7 版](https://github.com/bothen777-gif/zhaobiao-caiji/raw/main/download/ZhaobiaoCaiji-Setup-Win7-1.3.5.exe)**（Windows 7 SP1 64 位，约 70 MB，自带浏览器内核）
+**[下载 Win7 版](https://github.com/bothen777-gif/ZBCC/raw/main/download/ZhaobiaoCaiji-Setup-Win7-1.3.6.exe)**（Windows 7 SP1 64 位，约 70 MB，自带浏览器内核）
 
 ![主界面（图中为测试用的示例数据）](docs/screenshot.png)
 
@@ -23,7 +23,7 @@ Windows 桌面软件：按发布时间和招标分类，慢速采集全国公共
 - 按信息类型、行业、采购单位筛选，标题搜索、收藏、未读、导出 Excel
 - 软件内看公告正文，也可打开发布网站原文
 - 几个网站重复发布的同一条公告只留一条；暂停、关闭软件后可以接着采
-- 可添加自己想盯的网站，固定用慢速采
+- 可添加自己想盯的网站，固定用慢速采；要登录的网站由使用者在弹出的网页里登录自己的账号，软件不读取也不保存密码
 
 ## 使用期限
 

@@ -335,6 +335,9 @@ func (c *Crawler) runSite(stop chan struct{}, s Site, p Params) (seen, added int
 			return 0, 0, e
 		}
 		if cols = []string{s.URL}; len(first.recs(s)) == 0 { // 填的是首页而不是列表页
+			if first.wantsLogin() {
+				return 0, 0, errLogin
+			}
 			if cols, err = c.discover(s, pause); err != nil {
 				return
 			}
@@ -386,6 +389,22 @@ func (c *Crawler) siteDelay(id string, d int) int {
 		}
 	}
 	return d
+}
+
+var errLogin = errors.New("要登录")
+
+// wantsLogin 页面上有密码框。
+func (p *page) wantsLogin() bool {
+	found := false
+	var walk func(*html.Node)
+	walk = func(n *html.Node) {
+		found = found || n.Type == html.ElementNode && n.Data == "input" && strings.EqualFold(attr(n, "type"), "password")
+		for k := n.FirstChild; k != nil && !found; k = k.NextSibling {
+			walk(k)
+		}
+	}
+	walk(p.doc)
+	return found
 }
 
 func refused(err error) bool {

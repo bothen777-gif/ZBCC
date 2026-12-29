@@ -68,7 +68,7 @@ function openPage(p) {
   if (page) page.w.destroy();
   const w = new BrowserWindow({
     width: 1240, height: 800, title: p.name,
-    webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, partition: 'persist:page', preload: path.join(__dirname, 'page.js'), additionalArguments: ['--zb-name=' + p.name] },
+    webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, partition: 'persist:page', preload: path.join(__dirname, 'page.js'), additionalArguments: ['--zb-cfg=' + encodeURIComponent(p.cfg)] },
   });
   const me = page = { w, n: p.n, id: p.id };
   w.webContents.setWindowOpenHandler(({ url }) => (/^https?:\/\//.test(url) ? { action: 'allow', overrideBrowserWindowOptions: { webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, partition: 'persist:page', preload: undefined } } } : { action: 'deny' }));

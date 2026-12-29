@@ -22,7 +22,7 @@ var catalogJSON []byte
 //go:embed portals.tsv
 var portalsTSV []byte
 
-var updateURL = "https://raw.githubusercontent.com/bothen777-gif/zhaobiao-caiji/main/"
+var updateURL = "https://raw.githubusercontent.com/bothen777-gif/ZBCC/main/"
 
 // parsePortals 读省市县政府和部门的官网名单，第一行是版本号。
 func parsePortals(b []byte) (int, []Site) {

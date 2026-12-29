@@ -69,8 +69,7 @@ func browse() {
 		return string(out)
 	})
 	w.Bind("__zbDone", func() { w.Terminate() })
-	n, _ := json.Marshal(p.Name)
-	w.Init(strings.Replace(pageJS, "__NAME__", string(n), 1))
+	w.Init(strings.Replace(pageJS, "__CFG__", p.cfg(), 1))
 	w.Navigate(p.URL)
 	w.Run()
 }

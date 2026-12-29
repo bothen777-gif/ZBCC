@@ -171,3 +171,62 @@ func TestMineSlow(t *testing.T) {
 		t.Fatal("间隔", a, b, c)
 	}
 }
+
+func TestLoginSite(t *testing.T) {
+	in := false
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if in {
+			fmt.Fprint(w, "ok")
+			return
+		}
+		w.WriteHeader(401)
+	})
+	mux.HandleFunc("/form", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `<meta charset=utf-8><form>用户名<input><input type="password"></form>`)
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	st, _ := openStore(t.TempDir() + "/r")
+	c := newCrawler(st, t.TempDir())
+	c.unitDur = time.Millisecond
+	c.sites = []Site{{ID: "a", Name: "勾了登录", URL: srv.URL + "/list", Login: true}, {ID: "b", Name: "没勾但有密码框", URL: srv.URL + "/form"}}
+	if err := c.Start(Params{From: today(), To: today(), Sites: []string{"a", "b"}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []int{2, 1} {
+		n := 0
+		for i := 0; i < 500; i++ {
+			time.Sleep(10 * time.Millisecond)
+			c.mu.Lock()
+			if c.job.State == "page" && len(c.job.Asks) == want {
+				if n = want; !c.job.Asks[0].Login {
+					n = -1
+				}
+			}
+			c.mu.Unlock()
+			if n != 0 {
+				break
+			}
+		}
+		if n != want {
+			t.Fatal("没有请用户登录", n, want)
+		}
+		c.Act("skip")
+	}
+	for i := 0; i < 300; i++ {
+		c.mu.Lock()
+		d := c.job.State == "done"
+		c.mu.Unlock()
+		if d {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if c.loginSite(srv.URL+"/a/1.html") != "a" || c.loginSite("http://x.gov.cn/") != "" {
+		t.Fatal()
+	}
+	if _, err := c.Detail(Rec{URL: srv.URL + "/a/1.html"}); err == nil || !strings.Contains(err.Error(), "登录") {
+		t.Fatal(err)
+	}
+}

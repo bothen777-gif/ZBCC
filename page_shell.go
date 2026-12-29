@@ -21,7 +21,7 @@ func openPage(p pageOpen) (<-chan struct{}, func(), error) {
 	shell.n++
 	n := shell.n
 	shell.ch = make(chan struct{})
-	b, _ := json.Marshal(map[string]any{"n": n, "id": p.Site, "name": p.Name, "url": p.URL})
+	b, _ := json.Marshal(map[string]any{"n": n, "id": p.Site, "name": p.Name, "url": p.URL, "cfg": p.cfg()})
 	fmt.Println("OPENPAGE " + string(b))
 	return shell.ch, func() { fmt.Printf("CLOSEPAGE %d\n", n) }, nil
 }

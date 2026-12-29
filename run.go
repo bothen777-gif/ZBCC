@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"net/url"
 	"strings"
@@ -10,9 +11,10 @@ import (
 
 // Ask 是要用户自己动手的网站：弹出网页，用户输验证码、点查询，软件把显示出来的列表收下来。
 type Ask struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-	URL  string `json:"url"`
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	URL   string `json:"url"`
+	Login bool   `json:"login"`
 }
 
 func (s Site) pageURL() string {
@@ -87,7 +89,7 @@ func (c *Crawler) siteLoop(stop chan struct{}) {
 		}
 		var seen, added int
 		var err error
-		if s.URL != "" && s.Kind != "page" {
+		if s.URL != "" && s.Kind != "page" && !s.Login {
 			seen, added, err = c.runSite(stop, s, p)
 		}
 		c.set(stop, func(j *Job) {
@@ -103,9 +105,9 @@ func (c *Crawler) siteLoop(stop chan struct{}) {
 					break
 				}
 			}
-			if s.Kind == "page" || errors.Is(err, errCaptcha) {
+			if login := s.Login || errors.Is(err, errLogin); s.Kind == "page" || login || errors.Is(err, errCaptcha) {
 				if p.Page != "skip" {
-					j.Asks = append(j.Asks, Ask{s.ID, s.Name, s.pageURL()})
+					j.Asks = append(j.Asks, Ask{s.ID, s.Name, s.pageURL(), login})
 				}
 			} else if seen > 0 {
 				j.SitesHit++
@@ -139,7 +141,9 @@ func (c *Crawler) askLoop(stop chan struct{}) bool {
 		if n == 0 {
 			return true
 		}
-		if _, err := c.fetchPage(a.URL); err == nil {
+		_, err := c.fetchPage(a.URL)
+		var se *statusErr
+		if err == nil || a.Login && errors.As(err, &se) { // 没登录时返回 401、403 是正常的
 			if !c.set(stop, func(j *Job) { j.State, j.Msg = "page", a.Name; c.save() }) {
 				return false
 			}
@@ -196,10 +200,24 @@ func (c *Crawler) Act(s string) {
 }
 
 // OpenPage 在单独的窗口打开官网，由用户操作，软件收下显示出来的公告。
-func (c *Crawler) OpenPage(id string) (<-chan struct{}, error) {
+func (c *Crawler) OpenPage(id string) (<-chan struct{}, error) { return c.openPageAt(id, "") }
+
+// openPageAt 的 view 不为空时，只是用已登录的窗口看那一条公告。
+func (c *Crawler) openPageAt(id, view string) (<-chan struct{}, error) {
 	c.mu.Lock()
 	s := c.site(id)
-	other := c.job != nil && c.job.State == "page" && len(c.job.Asks) > 0 && c.job.Asks[0].ID != id
+	po := pageOpen{Site: id, Name: s.Name, URL: s.pageURL(), Login: s.Login, API: c.api, Token: c.tok, Dir: c.dir}
+	for _, x := range c.sites {
+		po.Slow = po.Slow || x.ID == id
+	}
+	if c.job != nil && c.job.State == "page" && len(c.job.Asks) > 0 && c.job.Asks[0].ID == id && c.job.Asks[0].Login {
+		po.Login = true
+	}
+	po.Home = po.URL
+	if view != "" {
+		po.URL, po.View = view, true
+	}
+	other := c.job != nil && c.job.State == "page" && len(c.job.Asks) > 0 && (c.job.Asks[0].ID != id || view != "")
 	c.mu.Unlock()
 	if s.URL == "" {
 		return nil, errors.New("目录里没有这个网站")
@@ -208,7 +226,7 @@ func (c *Crawler) OpenPage(id string) (<-chan struct{}, error) {
 		return nil, errors.New("正在等您处理弹出的网页，先处理完或跳过，再打开别的网站")
 	}
 	c.closePage()
-	ch, cl, err := openPage(pageOpen{Site: id, Name: s.Name, URL: s.pageURL(), API: c.api, Token: c.tok, Dir: c.dir})
+	ch, cl, err := openPage(po)
 	if err != nil {
 		return nil, err
 	}
@@ -229,7 +247,26 @@ func (c *Crawler) closePage() {
 }
 
 type pageOpen struct {
-	Site, Name, URL, API, Token, Dir string
+	Site, Name, URL, Home, API, Token, Dir string
+	Login, Slow, View                      bool
+}
+
+// cfg 是交给网页工具栏的设置。
+func (p pageOpen) cfg() string {
+	b, _ := json.Marshal(map[string]any{"name": p.Name, "home": p.Home, "login": p.Login, "slow": p.Slow, "view": p.View})
+	return string(b)
+}
+
+// loginSite 找出这个网址属于哪个要登录的网站。
+func (c *Crawler) loginSite(u string) string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for _, s := range c.sites {
+		if h := host(s.URL); s.Login && h != "" && h == host(u) {
+			return s.ID
+		}
+	}
+	return ""
 }
 
 type grabResult struct {
